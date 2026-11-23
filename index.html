@@ -4,23 +4,34 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jianchun Chen</title>
+    <link rel="stylesheet" href="assets/ambient-light/ambient-light.css">
+    <script defer src="assets/ambient-light/depth-of-field.js"></script>
+    <script defer src="assets/ambient-light/ambient-light.js"></script>
     <link rel="stylesheet" href="assets/travel/travel.css">
     <script defer src="assets/travel/travel.js"></script>
+    <link rel="stylesheet" href="assets/glass-light/glass-light.css">
+    <script defer src="assets/glass-light/glass-light.js"></script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome -->
      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=Inter:wght@300;400;500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;display=swap" rel="stylesheet">
     
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Newsreader', 'Georgia', '"Times New Roman"', 'serif'],
+                        ui: ['ui-sans-serif', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Helvetica', 'Arial', 'sans-serif'],
                     },
                     colors: {
+                        ink: { DEFAULT: '#14140f', soft: '#55554e', faint: '#8b8b83' },
+                        rule: '#e7e7e1',
+                        paper: '#ebe9e2',
                         academic: {
                             50: '#f8fafc',
                             100: '#f1f5f9',
@@ -36,13 +47,94 @@
     </script>
     
     <style>
-        /* Custom Utilities */
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.5);
+        /* Editorial palette: warm paper, ink text, hairline rules. */
+        :root {
+            --ink: #14140f; --ink-soft: #55554e; --ink-faint: #8b8b83; --rule: #e7e7e1;
+            --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            --ease: cubic-bezier(.2, 0, .1, 1);
         }
+        body {
+            font-optical-sizing: auto;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Ground glass: translucent warm white with a fine grain. It blurs the light field behind it,
+           and brightens where the cone of light meets it (--lx / --ly come from glass-light.js). */
+        .glass-panel {
+            background-color: rgba(255, 255, 255, .5);
+            background-image:
+                radial-gradient(320px circle at var(--lx, -100vmax) var(--ly, -100vmax), rgba(255, 250, 236, .9), rgba(255, 250, 236, .34) 42%, rgba(255, 250, 236, 0) 72%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+            -webkit-backdrop-filter: blur(14px) saturate(1.05);
+            backdrop-filter: blur(14px) saturate(1.05);
+            border: 1px solid rgba(255, 255, 255, .72);
+            box-shadow: 0 0 0 1px rgba(20, 20, 15, .05), 0 1px 3px rgba(20, 20, 15, .04);
+        }
+        /* Small uppercase sans labels for headings, meta lines and captions. */
+        .label, .nav-label, .link-label {
+            font-family: var(--font-ui);
+            font-size: .7rem;
+            font-weight: 500;
+            line-height: 1.3;
+            letter-spacing: .13em;
+            text-transform: uppercase;
+            color: var(--ink-soft);
+        }
+        .link-label { text-decoration: none; transition: color .26s var(--ease); }
+        .link-label:hover, .nav-label:hover { color: var(--ink); }
+        .award {
+            display: flex; width: fit-content; align-items: center; gap: .45em;
+            margin-top: .5rem; padding: .32em .65em .3em;
+            font-style: normal; font-weight: 600; color: #6f4f0a;
+            background: #f6eedb; border: 1px solid #e9d7ab; border-radius: 2px;
+        }
+        .award i { font-size: .8rem; color: #a87b16; }
+        /* Prose links: ink with a faint underline that firms up on hover. */
+        #about a, #service .prose-link, footer a {
+            color: var(--ink);
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: .18em;
+            text-decoration-color: rgba(20, 20, 15, .3);
+            transition: text-decoration-color .26s var(--ease);
+        }
+        #about a:hover, #service .prose-link:hover, footer a:hover { text-decoration-color: currentColor; }
+        .authors a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .18em; transition: text-decoration-color .26s var(--ease); }
+        .authors a:hover { text-decoration-color: rgba(20, 20, 15, .4); }
+        .paper-title a { text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: .16em; transition: text-decoration-color .26s var(--ease); }
+        .paper-title a:hover { text-decoration-color: rgba(20, 20, 15, .4); }
+        /* Inline popover triggers (outdoor, photography, traveling): dotted ink underline. */
+        .trigger, .photography-trigger, .travel-trigger {
+            font: inherit; font-weight: inherit; color: var(--ink);
+            background: none; border: 0; padding: 0; cursor: pointer;
+            text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .18em;
+            text-decoration-color: rgba(20, 20, 15, .45);
+            transition: text-decoration-color .26s var(--ease);
+        }
+        .trigger:hover, .photography-trigger:hover, .travel-trigger:hover,
+        .photography-trigger[aria-expanded="true"], .travel-trigger[aria-expanded="true"] {
+            color: var(--ink); border: 0; text-decoration-color: currentColor;
+        }
+        .trigger:focus-visible, .photography-trigger:focus-visible, .travel-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+        /* Profile portrait: square crop, lower part fading into the glass card. */
+        .profile-photo img {
+            -webkit-mask-image: linear-gradient(to right, #000 58%, transparent 100%);
+            mask-image: linear-gradient(to right, #000 58%, transparent 100%);
+        }
+        @media (min-width: 1024px) {
+            .profile-photo img {
+                -webkit-mask-image: linear-gradient(#000 60%, transparent 100%);
+                mask-image: linear-gradient(#000 60%, transparent 100%);
+            }
+        }
+        /* Hikes link to komoot: a moss green (readable on white) with komoot's own brighter green for the dots. */
+        :root { --trail: #4f7d24; --trail-bright: #6aa127; }
+        .hike-mark { color: var(--trail); }
+        /* Not enough room above "outdoor": open the list below it instead. */
+        #hike-popover[data-below] { top: 100%; bottom: auto; margin-top: .75rem; margin-bottom: 0; }
+        #hike-popover[data-below] > .pop-arrow { display: none; }
+        div:has(> #hike-popover:not(.hidden)) > .trigger,
+        .hike-trigger:hover { color: var(--trail); text-decoration-color: currentColor; }
         
         /* Hide scrollbar for Chrome, Safari and Opera */
         .no-scrollbar::-webkit-scrollbar {
@@ -55,11 +147,10 @@
         }
 
         .paper-card {
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            transition: border-color .26s var(--ease);
         }
         .paper-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.1);
+            border-color: #cfccc2;
         }
 
         /* Timeline Dot Animation */
@@ -93,26 +184,7 @@
         .delay-200 { animation-delay: 0.2s; }
         .delay-300 { animation-delay: 0.3s; }
 
-        .animate-blob {
-            animation: blob 14s infinite ease-in-out;
-        }
-
-        .animation-delay-2000 {
-            animation-delay: 2s;
-        }
-
-        .animation-delay-4000 {
-            animation-delay: 4s;
-        }
-
-        @keyframes blob {
-            0%, 100% { transform: translate(0, 0) scale(1); }
-            33% { transform: translate(24px, -32px) scale(1.08); }
-            66% { transform: translate(-20px, 20px) scale(0.96); }
-        }
-
         @media (prefers-reduced-motion: reduce) {
-            .animate-blob,
             .fade-in-up,
             .timeline-dot::before {
                 animation: none;
@@ -124,104 +196,106 @@
             }
         }
 
-        /* Keep the original site typography, with a formal profile-card accent. */
-        .glass-panel h1 {
-            font-family: "Cormorant Garamond", Georgia, serif;
-            font-weight: 600;
-        }
-
-        .glass-panel > p {
-            font-family: "Source Serif 4", Georgia, serif;
-            font-optical-sizing: auto;
-        }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans selection:bg-blue-100 selection:text-blue-900">
+<body class="bg-paper text-ink font-serif selection:bg-[#e8e4d8] selection:text-ink">
+    <!-- Light field behind the page: a cone of light toward the pointer, diffused by the glass panels. -->
+    <canvas id="glass-light" aria-hidden="true"></canvas>
 
-    <!-- Background Decoration -->
-    <div class="fixed inset-0 -z-10 overflow-hidden">
-        <div class="absolute top-0 left-1/4 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
-        <div class="absolute top-0 right-1/4 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
-        <div class="absolute -bottom-32 left-1/3 w-96 h-96 bg-pink-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000"></div>
-    </div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+    <div class="relative z-[1] max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8">
             
             <!-- LEFT COLUMN: Sticky Bio (Desktop) / Header (Mobile) -->
             <div class="lg:col-span-4 xl:col-span-3">
-                <div class="lg:sticky lg:top-12 fade-in-up">
-                    <div class="glass-panel rounded-2xl p-8 shadow-sm text-center lg:text-left">
+                <div class="lg:sticky lg:top-8 fade-in-up">
+                    <div class="profile-panel glass-panel rounded flex items-stretch lg:block lg:p-6 text-left">
                         <!-- Profile Image -->
-                        <div class="relative w-40 h-40 mx-auto lg:mx-0 mb-6 group cursor-pointer">
-                            <div class="absolute inset-0 bg-gradient-to-tr from-blue-500 to-purple-500 rounded-full blur opacity-25 group-hover:opacity-50 transition duration-500"></div>
-                            <img id="profile-image" src="images/7951755006959_.pic_hd-2.jpg" alt="Profile" class="relative w-full h-full rounded-full object-cover border-4 border-white shadow-md transform transition duration-500 group-hover:scale-105">
+                        <!-- Portrait: beside the name on small screens (fading to the right), full-width square above it on desktop (fading down). -->
+                        <div class="profile-photo relative shrink-0 w-[38%] max-w-[180px] lg:w-auto lg:max-w-none lg:-mx-6 lg:-mt-6 lg:mb-5">
+                            <img id="profile-image" alt="Profile" class="absolute inset-0 h-full w-full object-cover rounded-l-[3px] lg:static lg:block lg:h-auto lg:aspect-square lg:rounded-none lg:rounded-t-[3px]">
+                            <script>
+                                // One of three portraits per visit, each with its own square framing (runs before the photo loads).
+                                (function () {
+                                    const profileImages = [
+                                        { src: "images/web/profile-1.jpg", position: "72% 50%" },
+                                        { src: "images/web/profile-2.jpg", position: "50% 38%" },
+                                        { src: "images/web/profile-3.jpg", position: "50% 37%" },
+                                        // { src: "images/DSC02507-2.jpg", position: "50% 50%" },
+                                    ];
+                                    const pick = profileImages[Math.floor(Math.random() * profileImages.length)];
+                                    const img = document.getElementById('profile-image');
+                                    img.style.objectPosition = pick.position;
+                                    img.src = pick.src;
+                                })();
+                            </script>
+                            <noscript><img src="images/web/profile-1.jpg" alt="Profile" class="absolute inset-0 h-full w-full object-cover rounded-l-[3px] lg:static lg:block lg:h-auto lg:aspect-square lg:rounded-none lg:rounded-t-[3px]" style="object-position: 72% 50%"></noscript>
                         </div>
 
-                        <h1 class="text-3xl font-bold text-slate-900 tracking-tight mb-2">Jianchun Chen</h1>
+                        <div class="profile-info flex-1 min-w-0 self-center p-5 lg:p-0">
+                        <h1 class="text-[1.6rem] lg:text-[2rem] leading-tight font-medium tracking-[-0.018em] text-ink mb-1.5 lg:mb-2">Jianchun Chen</h1>
 
-                        <p class="text-slate-600 text-sm leading-relaxed mb-4">
-                            Ph.D. student at <span class="font-semibold text-slate-800">Max Planck Institute for Informatics</span>.
+                        <p class="text-ink-soft text-[0.95rem] lg:text-[1.05rem] leading-snug mb-4 lg:mb-5">
+                            Ph.D. student at <span class="text-ink">Max Planck Institute for Informatics</span>.
                         </p>
 
-                        <div class="flex flex-wrap justify-center lg:justify-start gap-3 mb-8">
+                        <div class="flex flex-wrap justify-start gap-2 lg:gap-3 lg:mb-6">
     
-                            <!-- <a href="#" id="safe-email-icon" class="p-2 bg-white rounded-lg shadow-sm hover:shadow-md hover:text-blue-600 transition-all border border-slate-100" title="Email">
+                            <!-- <a href="#" id="safe-email-icon" class="w-9 h-9 inline-flex items-center justify-center rounded-sm border border-rule text-ink-soft hover:text-ink hover:border-ink transition-colors" title="Email">
                                 <i class="fas fa-envelope"></i>
                             </a> -->
 
                             <div id="safe-email-container" class="relative inline-block">
-                                <button type="button" onclick="toggleEmailPopup(event)" class="p-2 bg-white rounded-lg shadow-sm hover:shadow-md hover:text-blue-600 transition-all border border-slate-100 cursor-pointer focus:outline-none" title="Contact Email" aria-label="Show contact email">
+                                <button type="button" onclick="toggleEmailPopup(event)" class="w-9 h-9 inline-flex items-center justify-center rounded-sm border border-rule text-ink-soft hover:text-ink hover:border-ink transition-colors cursor-pointer" title="Contact Email" aria-label="Show contact email">
                                     <i class="fas fa-envelope"></i>
                                 </button>
-                                <div id="email-popover" class="hidden absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-slate-900 text-white text-[11px] px-3 py-2 rounded shadow-xl z-50">
+                                <div id="email-popover" class="hidden absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-ink text-white text-[11px] px-3 py-2 rounded-sm shadow-lg z-50">
                                     <span class="font-mono">jchen [at] mpi-inf [dot] mpg [dot] de</span>
-                                    <div class="absolute top-full left-1/2 -translate-x-1/2 border-[6px] border-transparent border-t-slate-900"></div>
+                                    <div class="absolute top-full left-1/2 -translate-x-1/2 border-[6px] border-transparent border-t-ink"></div>
                                 </div>
                             </div>
 
-                            <a href="https://scholar.google.com/citations?user=PInyMg8AAAAJ" class="p-2 bg-white rounded-lg shadow-sm hover:shadow-md hover:text-blue-600 transition-all border border-slate-100" title="Google Scholar" aria-label="Google Scholar">
+                            <a href="https://scholar.google.com/citations?user=PInyMg8AAAAJ" class="w-9 h-9 inline-flex items-center justify-center rounded-sm border border-rule text-ink-soft hover:text-ink hover:border-ink transition-colors" title="Google Scholar" aria-label="Google Scholar">
                                 <i class="fas fa-graduation-cap"></i>
                             </a>
-                            <!-- <a href="https://github.com/jcjackch" class="p-2 bg-white rounded-lg shadow-sm hover:shadow-md hover:text-slate-900 transition-all border border-slate-100" title="GitHub">
+                            <!-- <a href="https://github.com/jcjackch" class="w-9 h-9 inline-flex items-center justify-center rounded-sm border border-rule text-ink-soft hover:text-ink hover:border-ink transition-colors" title="GitHub">
                                 <i class="fab fa-github"></i>
                             </a> -->
-                            <a href="https://www.linkedin.com/in/jianchun-chen-596122220/" target="_blank" rel="noopener noreferrer" class="p-2 bg-white rounded-lg shadow-sm hover:shadow-md hover:text-blue-700 transition-all border border-slate-100" title="LinkedIn" aria-label="LinkedIn">
+                            <a href="https://www.linkedin.com/in/jianchun-chen-596122220/" target="_blank" rel="noopener noreferrer" class="w-9 h-9 inline-flex items-center justify-center rounded-sm border border-rule text-ink-soft hover:text-ink hover:border-ink transition-colors" title="LinkedIn" aria-label="LinkedIn">
                                 <i class="fab fa-linkedin-in"></i>
                             </a>
-                            <a href="https://x.com/thejackchan" target="_blank" rel="noopener noreferrer" class="p-2 bg-white rounded-lg shadow-sm hover:shadow-md hover:text-black transition-all border border-slate-100" title="X" aria-label="X">
+                            <a href="https://x.com/thejackchan" target="_blank" rel="noopener noreferrer" class="w-9 h-9 inline-flex items-center justify-center rounded-sm border border-rule text-ink-soft hover:text-ink hover:border-ink transition-colors" title="X" aria-label="X">
                                 <i class="fa-brands fa-x-twitter"></i>
                             </a>
                         </div>
+                        </div>
 
                         <!-- Mini Navigation (Desktop Only) -->
-                        <nav class="hidden lg:block space-y-2">
-                            <a href="#about" class="block text-sm text-slate-500 hover:text-slate-900 transition-colors py-1">01. About</a>
-                            <!-- <a href="#news" class="block text-sm text-slate-500 hover:text-slate-900 transition-colors py-1">02. News</a> -->
-                            <a href="#publications" class="block text-sm text-slate-500 hover:text-slate-900 transition-colors py-1">02. Selected Publications</a>
-                            <a href="#experience" class="block text-sm text-slate-500 hover:text-slate-900 transition-colors py-1">03. Experience</a>
-                            <a href="#service" class="block text-sm text-slate-500 hover:text-slate-900 transition-colors py-1">04. Services</a>
-                            <a href="#gallery" class="block text-sm text-slate-500 hover:text-slate-900 transition-colors py-1">05. Gallery</a>
+                        <nav class="hidden lg:block space-y-1">
+                            <a href="#about" class="nav-label block py-1.5 transition-colors">01. About</a>
+                            <!-- <a href="#news" class="nav-label block py-1.5 transition-colors">02. News</a> -->
+                            <a href="#publications" class="nav-label block py-1.5 transition-colors">02. Selected Publications</a>
+                            <a href="#experience" class="nav-label block py-1.5 transition-colors">03. Experience</a>
+                            <a href="#service" class="nav-label block py-1.5 transition-colors">04. Services</a>
+                            <a href="#gallery" class="nav-label block py-1.5 transition-colors">05. Gallery</a>
                         </nav>
                     </div>
                 </div>
             </div>
 
             <!-- RIGHT COLUMN: Scrollable Content -->
-            <div class="lg:col-span-8 xl:col-span-9 space-y-16">
+            <div class="lg:col-span-8 xl:col-span-9 min-w-0 space-y-5 lg:space-y-6">
                 
                 <!-- About Section -->
-                <section id="about" class="fade-in-up delay-100 scroll-mt-24">
-                    <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-4">Biography</h2>
-                    <div class="max-w-none text-slate-600 leading-7">
+                <section id="about" class="glass-panel rounded p-5 sm:p-6 fade-in-up delay-100 scroll-mt-24">
+                    <h2 class="label mb-4">Biography</h2>
+                    <div class="max-w-none text-ink-soft text-[1.1rem] leading-[1.62]">
                         <p class="mb-4">
-                            I am currently a Ph.D. student at the <strong class="text-slate-800"><a href="https://www.mpi-inf.mpg.de/departments/visual-computing-and-artificial-intelligence">Visual Computing and AI department, Max Planck Institute for Informatics</a></strong>, working with Prof. <a href="https://people.mpi-inf.mpg.de/~theobalt/" class="underline decoration-dotted decoration-1 underline-offset-2">Christian Theobalt</a>, <a href="https://people.mpi-inf.mpg.de/~mhaberma/" class="underline decoration-dotted decoration-1 underline-offset-2">Dr. Marc Habermann</a> and researchers from Google through <a href="https://www.via-center.science/"> VIA center</a>.
-                            Prior to this, I obtained my Master's degree in Robotics from <strong class="text-slate-800"><a href="https://www.ri.cmu.edu/">Carnegie Mellon University</a></strong> with Prof. <a href="http://www.humansensing.cs.cmu.edu/" class="underline decoration-dotted decoration-1 underline-offset-2">Fernando De la Torre</a> and Bachelor's degree from <strong class="text-slate-800">Xiamen University</strong> in my beautiful hometown.
+                            I am currently a Ph.D. student at the <strong class="font-medium text-ink"><a href="https://www.mpi-inf.mpg.de/departments/visual-computing-and-artificial-intelligence">Visual Computing and AI department, Max Planck Institute for Informatics</a></strong>, working with Prof. <a href="https://people.mpi-inf.mpg.de/~theobalt/">Christian Theobalt</a>, <a href="https://people.mpi-inf.mpg.de/~mhaberma/">Dr. Marc Habermann</a> and researchers from Google through <a href="https://www.via-center.science/"> VIA center</a>.
+                            Prior to this, I obtained my Master's degree in Robotics from <strong class="font-medium text-ink"><a href="https://www.ri.cmu.edu/">Carnegie Mellon University</a></strong> with Prof. <a href="http://www.humansensing.cs.cmu.edu/">Fernando De la Torre</a> and Bachelor's degree from <strong class="font-medium text-ink">Xiamen University</strong> in my beautiful hometown.
                         </p>
                         <p>
-                            My research lies at the intersection of <span class="bg-blue-50 text-blue-700 px-1 rounded">Computer Graphics</span>, <span class="bg-blue-50 text-blue-700 px-1 rounded">Computer Vision</span> and <span class="bg-blue-50 text-blue-700 px-1 rounded">Generative AI</span>
-                            <!-- , particularly for <span class="bg-green-50 text-green-700 px-1 rounded">Embodied Intelligence</span> -->
-                            . In the past, I worked on digital human animation / rendering / relighting from first-person perspectives, where I had humble experience in multi camera systems and large scale data capture.
+                            My research lies at the intersection of <span class="text-ink">computer graphics</span>, <span class="text-ink">computer vision</span>, and <span class="text-ink">machine learning</span>, with a focus on visual embodiment from egocentric, first-person perspectives. I am currently interested in the post-training, acceleration, and distillation of video and world models. Previously, I worked on human motion capture, animation, rendering, and relighting, gaining hands-on experience with multi-camera systems and large-scale data capture.
                         </p>
                     </div>
                 </section>
@@ -229,8 +303,8 @@
                 <!-- News Section -->
                 <!-- <section id="news" class="fade-in-up delay-200 scroll-mt-24">
                     <div class="flex items-center justify-between mb-6">
-                        <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400">Latest News</h2>
-                        <span class="h-px flex-1 bg-slate-200 ml-4"></span>
+                        <h2 class="label">Latest News</h2>
+                        <span class="h-px flex-1 bg-rule ml-4"></span>
                     </div>
                     <div class="space-y-4">
                         <div class="flex gap-4 items-baseline">
@@ -249,10 +323,10 @@
                 </section> -->
 
                 <!-- Publications Section -->
-                <section id="publications" class="fade-in-up delay-300 scroll-mt-24">
-                    <div class="flex flex-col mb-6">
+                <section id="publications" class="glass-panel rounded p-5 sm:p-6 fade-in-up delay-300 scroll-mt-24">
+                    <div class="flex flex-col mb-4">
                         <div class="flex items-center justify-between mb-2">
-                            <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400">Selected Publications</h2>
+                            <h2 class="label">Selected Publications</h2>
                         </div>
                         <!-- <div class="relative z-10">
                             <p class="text-xs text-slate-500 italic">
@@ -282,163 +356,163 @@
                         </div> -->
                     </div>
                     
-                    <div class="space-y-8">
-                        <div class="paper-card bg-white rounded-xl p-4 border border-slate-100 flex flex-col md:flex-row gap-6">
-                            <div class="w-full md:w-48 shrink-0 flex items-center justify-center bg-slate-50 rounded-lg overflow-hidden border border-slate-50 min-h-[140px]">
-                                <img src="images/egorelight.gif" alt="Paper Thumbnail" class="max-h-32 w-auto object-contain transition-transform duration-500 hover:scale-105">
+                    <div class="space-y-4">
+                        <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
+                            <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
+                                <video src="images/web/egorelight.mp4" poster="images/web/egorelight.jpg" width="480" height="270" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
-                                <h3 class="text-lg font-bold text-slate-900 mb-2 leading-tight">
-                                    <a href="https://vcai.mpi-inf.mpg.de/projects/EgoRelight/" class="hover:text-blue-600 transition-colors">EgoRelight: Egocentric Human Capture and Illumination Recovery for Relightable and Photoreal Avatar Rendering</a>
+                                <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
+                                    <a href="https://vcai.mpi-inf.mpg.de/projects/EgoRelight/">EgoRelight: Egocentric Human Capture and Illumination Recovery for Relightable and Photoreal Avatar Rendering</a>
                                 </h3>
-                                <p class="text-sm text-slate-600 mb-2">
-                                    <span class="font-semibold text-slate-900">Jianchun Chen</span>, <a href="https://www.zhangyinda.com/">Yinda Zhang</a>, <a href="https://scholar.google.com/citations?&amp;user=lJ3VfV8AAAAJ">Rohit Pandey</a>, <a href="https://thabobeeler.com/">Thabo Beeler</a>, <a href="https://people.mpi-inf.mpg.de/~mhaberma/">Marc Habermann</a>, <a href="https://people.mpi-inf.mpg.de/~theobalt/">Christian Theobalt</a>
+                                <p class="authors text-[0.95rem] leading-snug text-ink-soft mb-2">
+                                    <span class="font-semibold text-ink">Jianchun Chen</span>, <a href="https://www.zhangyinda.com/">Yinda Zhang</a>, <a href="https://scholar.google.com/citations?&amp;user=lJ3VfV8AAAAJ">Rohit Pandey</a>, <a href="https://thabobeeler.com/">Thabo Beeler</a>, <a href="https://people.mpi-inf.mpg.de/~mhaberma/">Marc Habermann</a>, <a href="https://people.mpi-inf.mpg.de/~theobalt/">Christian Theobalt</a>
                                 </p>
-                                <p class="text-sm text-slate-500 italic mb-3">ACM Transactions on Graphics (Proceedings of SIGGRAPH), 2026</p>
+                                <p class="text-[0.95rem] text-ink-soft italic mb-3">ACM Transactions on Graphics (Proceedings of SIGGRAPH), 2026</p>
                                     <!-- <span class="text-red-500 text-xs font-bold ml-2">Oral Presentation</span> -->
-                                <p class="text-sm text-slate-600 mb-4 line-clamp-2">
+                                <p class="text-[1rem] leading-relaxed text-ink-soft mb-4 line-clamp-2">
                                     TLDR: A mixed-reality telepresence system in-the-wild with egocentric human capture, relightable avatar curation and inverse-rendering for HDR environment map recovery.
                                 </p>
-                                <div class="flex gap-2">
-                                    <a href="https://vcai.mpi-inf.mpg.de/projects/EgoRelight/" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-globe mr-1"></i> Website</a>
-                                    <a href="https://github.com/jcjackch/EgoRelight" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fab fa-github mr-1"></i> Code</a>
-                                    <a href="https://gvv-assets.mpi-inf.mpg.de/EgoRelight" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-database mr-1"></i> Dataset</a>
-                                    <!-- <a href="#" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-video mr-1"></i> Video</a> -->
+                                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                                    <a href="https://vcai.mpi-inf.mpg.de/projects/EgoRelight/" class="link-label">Website ↗</a>
+                                    <a href="https://github.com/jcjackch/EgoRelight" class="link-label">Code ↗</a>
+                                    <a href="https://gvv-assets.mpi-inf.mpg.de/EgoRelight" class="link-label">Dataset ↗</a>
+                                    <!-- <a href="#" class="link-label">Video ↗</a> -->
                                 </div>
                             </div>
                         </div>
 
-                        <div class="paper-card bg-white rounded-xl p-4 border border-slate-100 flex flex-col md:flex-row gap-6">
-                            <div class="w-full md:w-48 shrink-0 flex items-center justify-center bg-slate-50 rounded-lg overflow-hidden border border-slate-50 min-h-[140px]">
-                                <img src="images/structgs.gif" alt="Paper Thumbnail" class="max-h-32 w-auto object-contain transition-transform duration-500 hover:scale-105">
+                        <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
+                            <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
+                                <video src="images/web/structgs.mp4" poster="images/web/structgs.jpg" width="480" height="270" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
-                                <h3 class="text-lg font-bold text-slate-900 mb-2 leading-tight">
-                                    <a href="https://vcai.mpi-inf.mpg.de/projects/SAD-GS/" class="hover:text-blue-600 transition-colors">Faster 3D Gaussian Splatting Convergence via Structure-Aware Densification</a>
+                                <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
+                                    <a href="https://vcai.mpi-inf.mpg.de/projects/SAD-GS/">Faster 3D Gaussian Splatting Convergence via Structure-Aware Densification</a>
                                 </h3>
-                                <p class="text-sm text-slate-600 mb-2">
-                                    <a href="https://linjielyu.github.io/">Linjie Lyu</a>, <a href="https://ayushtewari.com/">Ayush Tewari</a>, <span class="font-semibold text-slate-900">Jianchun Chen</span>, <a href="https://people.mpi-inf.mpg.de/~tleimkue/">Thomas Leimkühler</a>, <a href="https://people.mpi-inf.mpg.de/~theobalt/">Christian Theobalt</a>
+                                <p class="authors text-[0.95rem] leading-snug text-ink-soft mb-2">
+                                    <a href="https://linjielyu.github.io/">Linjie Lyu</a>, <a href="https://ayushtewari.com/">Ayush Tewari</a>, <span class="font-semibold text-ink">Jianchun Chen</span>, <a href="https://people.mpi-inf.mpg.de/~tleimkue/">Thomas Leimkühler</a>, <a href="https://people.mpi-inf.mpg.de/~theobalt/">Christian Theobalt</a>
                                 </p>
-                                <p class="text-sm text-slate-500 italic mb-3">SIGGRAPH Conference Papers, 2026</p>
-                                <p class="text-sm text-slate-600 mb-4 line-clamp-2">
+                                <p class="text-[0.95rem] text-ink-soft italic mb-3">SIGGRAPH Conference Papers, 2026</p>
+                                <p class="text-[1rem] leading-relaxed text-ink-soft mb-4 line-clamp-2">
                                     TLDR: A structure-aware densification approach that converges 3DGS in ~50s.
                                 </p>
-                                <div class="flex gap-2">
-                                    <a href="https://vcai.mpi-inf.mpg.de/projects/SAD-GS/" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-globe mr-1"></i> Website</a>
-                                    <a href="https://github.com/LinjieLyu/SADGS" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fab fa-github mr-1"></i> Code</a>
+                                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                                    <a href="https://vcai.mpi-inf.mpg.de/projects/SAD-GS/" class="link-label">Website ↗</a>
+                                    <a href="https://github.com/LinjieLyu/SADGS" class="link-label">Code ↗</a>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="paper-card bg-white rounded-xl p-4 border border-slate-100 flex flex-col md:flex-row gap-6">
-                            <div class="w-full md:w-48 shrink-0 flex items-center justify-center bg-slate-50 rounded-lg overflow-hidden border border-slate-50 min-h-[140px]">
-                                <img src="images/olatverse.gif" alt="Paper Thumbnail" class="max-h-32 w-auto object-contain transition-transform duration-500 hover:scale-105">
+                        <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
+                            <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
+                                <video src="images/web/olatverse.mp4" poster="images/web/olatverse.jpg" width="400" height="166" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
-                                <h3 class="text-lg font-bold text-slate-900 mb-2 leading-tight">
-                                    <a href="https://vcai.mpi-inf.mpg.de/projects/OLATverse/" class="hover:text-blue-600 transition-colors">OLATverse: A Large-scale Real-world Object Dataset with Precise Lighting Control</a>
+                                <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
+                                    <a href="https://vcai.mpi-inf.mpg.de/projects/OLATverse/">OLATverse: A Large-scale Real-world Object Dataset with Precise Lighting Control</a>
                                 </h3>
-                                <p class="text-sm text-slate-600 mb-2">
-                                    <a href="https://xilongzhou.github.io/">Xilong Zhou</a>, <span class="font-semibold text-slate-900">Jianchun Chen*</span>, <a href="https://people.mpi-inf.mpg.de/~prao/">Pramod Rao</a>*, <a href="https://people.mpi-inf.mpg.de/~tteufel/">Timo Teufel</a>, <a href="https://linjielyu.github.io/">Linjie Lyu</a>, Tigran Minasian, <a href="https://people.mpi-inf.mpg.de/~osotnych/">Oleksandr Sotnychenko</a>, <a href="https://www.xxlong.site/">Xiao-Xiao Long</a>, <a href="https://people.mpi-inf.mpg.de/~mhaberma/">Marc Habermann</a>, <a href="https://people.mpi-inf.mpg.de/~theobalt/">Christian Theobalt</a>
+                                <p class="authors text-[0.95rem] leading-snug text-ink-soft mb-2">
+                                    <a href="https://xilongzhou.github.io/">Xilong Zhou</a>, <span class="font-semibold text-ink">Jianchun Chen*</span>, <a href="https://people.mpi-inf.mpg.de/~prao/">Pramod Rao</a>*, <a href="https://people.mpi-inf.mpg.de/~tteufel/">Timo Teufel</a>, <a href="https://linjielyu.github.io/">Linjie Lyu</a>, Tigran Minasian, <a href="https://people.mpi-inf.mpg.de/~osotnych/">Oleksandr Sotnychenko</a>, <a href="https://www.xxlong.site/">Xiao-Xiao Long</a>, <a href="https://people.mpi-inf.mpg.de/~mhaberma/">Marc Habermann</a>, <a href="https://people.mpi-inf.mpg.de/~theobalt/">Christian Theobalt</a>
                                 </p>
-                                <p class="text-sm text-slate-500 italic mb-3">Proceedings of the Computer Vision and Pattern Recognition Conference, 2026 <span class="font-bold">(Oral; Best Paper Award Candidate)</span></p>
-                                <p class="text-sm text-slate-600 mb-4 line-clamp-2">
+                                <p class="text-[0.95rem] text-ink-soft italic mb-3">Proceedings of the Computer Vision and Pattern Recognition Conference, 2026 <span class="label award"><i class="fa-solid fa-award" aria-hidden="true"></i>Oral · Best Paper Award Candidate</span></p>
+                                <p class="text-[1rem] leading-relaxed text-ink-soft mb-4 line-clamp-2">
                                     TLDR: A real-world capture w/ ~800 objects from the Lightstage, hopefully pave the way for 3D generative models to have realistic relightable appearance.
                                 </p>
-                                <div class="flex gap-2">
-                                    <a href="https://vcai.mpi-inf.mpg.de/projects/OLATverse/" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-globe mr-1"></i> Website</a>
-                                    <a href="https://gvv-assets.mpi-inf.mpg.de/OLATverse" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-database mr-1"></i> Dataset</a>
+                                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                                    <a href="https://vcai.mpi-inf.mpg.de/projects/OLATverse/" class="link-label">Website ↗</a>
+                                    <a href="https://gvv-assets.mpi-inf.mpg.de/OLATverse" class="link-label">Dataset ↗</a>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="paper-card bg-white rounded-xl p-4 border border-slate-100 flex flex-col md:flex-row gap-6">
-                            <div class="w-full md:w-48 shrink-0 flex items-center justify-center bg-slate-50 rounded-lg overflow-hidden border border-slate-50 min-h-[140px]">
-                                <img src="images/RHC.gif" alt="Paper Thumbnail" class="max-h-32 w-auto object-contain transition-transform duration-500 hover:scale-105">
+                        <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
+                            <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
+                                <video src="images/web/RHC.mp4" poster="images/web/RHC.jpg" width="800" height="450" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
-                                <h3 class="text-lg font-bold text-slate-900 mb-2 leading-tight">
-                                    <a href="https://vcai.mpi-inf.mpg.de/projects/RHC/" class="hover:text-blue-600 transition-colors">Relightable Holoported Characters: Capturing and Relighting Dynamic Human Performance from Sparse Views</a>
+                                <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
+                                    <a href="https://vcai.mpi-inf.mpg.de/projects/RHC/">Relightable Holoported Characters: Capturing and Relighting Dynamic Human Performance from Sparse Views</a>
                                 </h3>
-                                <p class="text-sm text-slate-600 mb-2">
-                                    <a href="https://people.mpi-inf.mpg.de/~ksingh/">Kunwar Maheep Singh</a>, <span class="font-semibold text-slate-900">Jianchun Chen</span>, <a href="https://people.mpi-inf.mpg.de/~golyanik/">Vladislav Golyanik</a>, <a href="http://stephangarbin.com/">Stephan J. Garbin</a>, <a href="https://thabobeeler.com/">Thabo Beeler</a>, <a href="https://rishabhdabral.github.io/">Rishabh Dabral</a>, <a href="https://people.mpi-inf.mpg.de/~mhaberma/">Marc Habermann</a>, <a href="https://people.mpi-inf.mpg.de/~theobalt/">Christian Theobalt</a>
+                                <p class="authors text-[0.95rem] leading-snug text-ink-soft mb-2">
+                                    <a href="https://people.mpi-inf.mpg.de/~ksingh/">Kunwar Maheep Singh</a>, <span class="font-semibold text-ink">Jianchun Chen</span>, <a href="https://people.mpi-inf.mpg.de/~golyanik/">Vladislav Golyanik</a>, <a href="http://stephangarbin.com/">Stephan J. Garbin</a>, <a href="https://thabobeeler.com/">Thabo Beeler</a>, <a href="https://rishabhdabral.github.io/">Rishabh Dabral</a>, <a href="https://people.mpi-inf.mpg.de/~mhaberma/">Marc Habermann</a>, <a href="https://people.mpi-inf.mpg.de/~theobalt/">Christian Theobalt</a>
                                 </p>
-                                <p class="text-sm text-slate-500 italic mb-3">Proceedings of the Computer Vision and Pattern Recognition Conference, 2026 <span class="font-bold">(Oral; Best Paper Award Candidate)</span></p>
-                                <p class="text-sm text-slate-600 mb-4 line-clamp-2">
+                                <p class="text-[0.95rem] text-ink-soft italic mb-3">Proceedings of the Computer Vision and Pattern Recognition Conference, 2026 <span class="label award"><i class="fa-solid fa-award" aria-hidden="true"></i>Oral · Best Paper Award Candidate</span></p>
+                                <p class="text-[1rem] leading-relaxed text-ink-soft mb-4 line-clamp-2">
                                     TLDR: A new scheme of full-body human capture from the Lightstage, paired with relighting techniques from sparse imagery inputs.
                                 </p>
-                                <div class="flex gap-2">
-                                    <a href="https://vcai.mpi-inf.mpg.de/projects/RHC/" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-globe mr-1"></i> Website</a>
-                                    <a href="https://gvv-assets.mpi-inf.mpg.de/rhc" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-database mr-1"></i> Dataset</a>
+                                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                                    <a href="https://vcai.mpi-inf.mpg.de/projects/RHC/" class="link-label">Website ↗</a>
+                                    <a href="https://gvv-assets.mpi-inf.mpg.de/rhc" class="link-label">Dataset ↗</a>
                                 </div>
                             </div>
                         </div>
                     
-                        <div class="paper-card bg-white rounded-xl p-4 border border-slate-100 flex flex-col md:flex-row gap-6">
-                            <div class="w-full md:w-48 shrink-0 flex items-center justify-center bg-slate-50 rounded-lg overflow-hidden border border-slate-50 min-h-[140px]">
-                                <img src="images/EgoAvatar.gif" alt="Paper Thumbnail" class="max-h-32 w-auto object-contain transition-transform duration-500 hover:scale-105">
+                        <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
+                            <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
+                                <video src="images/web/EgoAvatar.mp4" poster="images/web/EgoAvatar.jpg" width="480" height="244" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
-                                <h3 class="text-lg font-bold text-slate-900 mb-2 leading-tight">
-                                    <a href="https://vcai.mpi-inf.mpg.de/projects/EgoAvatar/" class="hover:text-blue-600 transition-colors">EgoAvatar: Egocentric View-Driven and Photorealistic Full-body Avatars</a>
+                                <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
+                                    <a href="https://vcai.mpi-inf.mpg.de/projects/EgoAvatar/">EgoAvatar: Egocentric View-Driven and Photorealistic Full-body Avatars</a>
                                 </h3>
-                                <p class="text-sm text-slate-600 mb-2">
-                                    <span class="font-semibold text-slate-900">Jianchun Chen</span>, <a href="https://scholar.google.de/citations?user=j_nx2T4AAAAJ">Jian Wang</a>, <a href="https://www.zhangyinda.com/">Yinda Zhang</a>, <a href="https://scholar.google.com/citations?&amp;user=lJ3VfV8AAAAJ">Rohit Pandey</a>, <a href="https://thabobeeler.com/">Thabo Beeler</a>, <a href="https://people.mpi-inf.mpg.de/~mhaberma/">Marc Habermann</a>, <a href="https://people.mpi-inf.mpg.de/~theobalt/">Christian Theobalt</a>
+                                <p class="authors text-[0.95rem] leading-snug text-ink-soft mb-2">
+                                    <span class="font-semibold text-ink">Jianchun Chen</span>, <a href="https://scholar.google.de/citations?user=j_nx2T4AAAAJ">Jian Wang</a>, <a href="https://www.zhangyinda.com/">Yinda Zhang</a>, <a href="https://scholar.google.com/citations?&amp;user=lJ3VfV8AAAAJ">Rohit Pandey</a>, <a href="https://thabobeeler.com/">Thabo Beeler</a>, <a href="https://people.mpi-inf.mpg.de/~mhaberma/">Marc Habermann</a>, <a href="https://people.mpi-inf.mpg.de/~theobalt/">Christian Theobalt</a>
                                 </p>
-                                <p class="text-sm text-slate-500 italic mb-3">SIGGRAPH Asia Conference Papers, 2024</p>
+                                <p class="text-[0.95rem] text-ink-soft italic mb-3">SIGGRAPH Asia Conference Papers, 2024</p>
                                     <!-- <span class="text-red-500 text-xs font-bold ml-2">Oral Presentation</span> -->
-                                <p class="text-sm text-slate-600 mb-4 line-clamp-2">
+                                <p class="text-[1rem] leading-relaxed text-ink-soft mb-4 line-clamp-2">
                                     TLDR: Put together an egocentric human motion &amp; mesh capture pipeline and a motion-driven Gaussian avatars for virtual teleconferencing.
                                 </p>
-                                <div class="flex gap-2">
-                                    <a href="https://vcai.mpi-inf.mpg.de/projects/EgoAvatar/" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-globe mr-1"></i> Webpage</a>
-                                    <a href="https://gvv-assets.mpi-inf.mpg.de/EgoAvatar" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-database mr-1"></i> Dataset</a>
-                                    <!-- <a href="#" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-video mr-1"></i> Video</a> -->
+                                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                                    <a href="https://vcai.mpi-inf.mpg.de/projects/EgoAvatar/" class="link-label">Webpage ↗</a>
+                                    <a href="https://gvv-assets.mpi-inf.mpg.de/EgoAvatar" class="link-label">Dataset ↗</a>
+                                    <!-- <a href="#" class="link-label">Video ↗</a> -->
                                 </div>
                             </div>
                         </div>
 
-                        <div class="paper-card bg-white rounded-xl p-4 border border-slate-100 flex flex-col md:flex-row gap-6">
-                            <div class="w-full md:w-48 shrink-0 flex items-center justify-center bg-slate-50 rounded-lg overflow-hidden border border-slate-50 min-h-[140px]">
-                                <img src="images/sequential.gif" alt="Paper Thumbnail" class="max-h-32 w-auto object-contain transition-transform duration-500 hover:scale-105">
+                        <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
+                            <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
+                                <video src="images/web/sequential.mp4" poster="images/web/sequential.jpg" width="400" height="450" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
-                                <h3 class="text-lg font-bold text-slate-900 mb-2 leading-tight">
-                                    <a href="https://openaccess.thecvf.com/content/WACV2024/papers/Chen_A_Sequential_Learning-Based_Approach_for_Monocular_Human_Performance_Capture_WACV_2024_paper.pdf" class="hover:text-blue-600 transition-colors">A Sequential Learning-based Approach for Monocular Human Performance Capture</a>
+                                <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
+                                    <a href="https://openaccess.thecvf.com/content/WACV2024/papers/Chen_A_Sequential_Learning-Based_Approach_for_Monocular_Human_Performance_Capture_WACV_2024_paper.pdf">A Sequential Learning-based Approach for Monocular Human Performance Capture</a>
                                 </h3>
-                                <p class="text-sm text-slate-600 mb-2">
-                                    <span class="font-semibold text-slate-900">Jianchun Chen</span>, <a href="https://scholar.google.com/citations?user=lhu8iYQAAAAJ">Jayakorn Vongkulbhisal</a>, <a href="http://www.humansensing.cs.cmu.edu">Fernando De la Torre</a>
+                                <p class="authors text-[0.95rem] leading-snug text-ink-soft mb-2">
+                                    <span class="font-semibold text-ink">Jianchun Chen</span>, <a href="https://scholar.google.com/citations?user=lhu8iYQAAAAJ">Jayakorn Vongkulbhisal</a>, <a href="http://www.humansensing.cs.cmu.edu">Fernando De la Torre</a>
                                 </p>
-                                <p class="text-sm text-slate-500 italic mb-3">Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision, 2024</p>
-                                <p class="text-sm text-slate-600 mb-4 line-clamp-2">
+                                <p class="text-[0.95rem] text-ink-soft italic mb-3">Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision, 2024</p>
+                                <p class="text-[1rem] leading-relaxed text-ink-soft mb-4 line-clamp-2">
                                     TLDR: Some attempts to track 3D garments from monocular video using a learning to optimize idea, while not working ubiquitously.
                                 </p>
                                 
-                                <div class="flex gap-2">
-                                    <a href="https://openaccess.thecvf.com/content/WACV2024/papers/Chen_A_Sequential_Learning-Based_Approach_for_Monocular_Human_Performance_Capture_WACV_2024_paper.pdf" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="far fa-file-pdf mr-1"></i> PDF</a>
-                                    <!-- <a href="#" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fas fa-globe mr-1"></i> Project</a> -->
+                                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                                    <a href="https://openaccess.thecvf.com/content/WACV2024/papers/Chen_A_Sequential_Learning-Based_Approach_for_Monocular_Human_Performance_Capture_WACV_2024_paper.pdf" class="link-label">PDF ↗</a>
+                                    <!-- <a href="#" class="link-label">Project ↗</a> -->
                                 </div>
                             </div>
                         </div>
                         
-                        <div class="paper-card bg-white rounded-xl p-4 border border-slate-100 flex flex-col md:flex-row gap-6">
-                                <div class="w-full md:w-48 shrink-0 flex items-center justify-center bg-slate-50 rounded-lg overflow-hidden border border-slate-50 min-h-[140px]">
-                                    <img src="images/arbicon-net.png" alt="Paper Thumbnail" class="max-h-32 w-auto object-contain transition-transform duration-500 hover:scale-105">
+                        <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
+                                <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
+                                    <img src="images/web/arbicon-net.jpg" width="816" height="593" alt="Paper Thumbnail" loading="lazy" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none">
                                 </div>
                             <div class="flex-1">
-                                <h3 class="text-lg font-bold text-slate-900 mb-2 leading-tight">
-                                    <a href="https://proceedings.neurips.cc/paper_files/paper/2019/file/56f9f88906aebf4ad985aaec7fa01313-Paper.pdf" class="hover:text-blue-600 transition-colors">Arbicon-net: Arbitrary continuous geometric transformation networks for image registration</a>
+                                <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
+                                    <a href="https://proceedings.neurips.cc/paper_files/paper/2019/file/56f9f88906aebf4ad985aaec7fa01313-Paper.pdf">Arbicon-net: Arbitrary continuous geometric transformation networks for image registration</a>
                                 </h3>
-                                <p class="text-sm text-slate-600 mb-2">
-                                    <span class="font-semibold text-slate-900">Jianchun Chen</span>*, <a href="https://scholar.google.com/citations?user=95gSmswAAAAJ">Lingjing Wang</a>*, <a href="http://xiangli.ac.cn/">Xiang Li</a>, <a href="https://nyuair.github.io/website/">Yi Fang</a>
+                                <p class="authors text-[0.95rem] leading-snug text-ink-soft mb-2">
+                                    <span class="font-semibold text-ink">Jianchun Chen</span>*, <a href="https://scholar.google.com/citations?user=95gSmswAAAAJ">Lingjing Wang</a>*, <a href="http://xiangli.ac.cn/">Xiang Li</a>, <a href="https://nyuair.github.io/website/">Yi Fang</a>
                                 </p>
-                                <p class="text-sm text-slate-500 italic mb-3">Advances in Neural Information Processing Systems, 2019</p>
-                                <p class="text-sm text-slate-600 mb-4 line-clamp-2">
+                                <p class="text-[0.95rem] text-ink-soft italic mb-3">Advances in Neural Information Processing Systems, 2019</p>
+                                <p class="text-[1rem] leading-relaxed text-ink-soft mb-4 line-clamp-2">
                                     TLDR: Early work applying what people now called neural fields to 2D image registration problem.
                                 </p>
-                                <div class="flex gap-2">
-                                    <a href="https://proceedings.neurips.cc/paper_files/paper/2019/file/56f9f88906aebf4ad985aaec7fa01313-Paper.pdf" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="far fa-file-pdf mr-1"></i> PDF</a>
-                                    <a href="https://github.com/nyummvc/Arbicon-Net" class="px-3 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full hover:bg-slate-800 hover:text-white transition-colors"><i class="fab fa-github mr-1"></i> Code</a>
+                                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                                    <a href="https://proceedings.neurips.cc/paper_files/paper/2019/file/56f9f88906aebf4ad985aaec7fa01313-Paper.pdf" class="link-label">PDF ↗</a>
+                                    <a href="https://github.com/nyummvc/Arbicon-Net" class="link-label">Code ↗</a>
                                 </div>
                             </div>
                         </div>
@@ -447,53 +521,53 @@
                 </section>
 
                 <!-- Experience Section -->
-                <section id="experience" class="fade-in-up scroll-mt-24">
-                     <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-8">Academic and Industry Experience</h2>
-                     <div class="relative border-l border-slate-200 ml-3 space-y-10 pb-4">
+                <section id="experience" class="glass-panel rounded p-5 sm:p-6 fade-in-up scroll-mt-24">
+                     <h2 class="label mb-5">Academic and Industry Experience</h2>
+                     <div class="relative border-l border-rule ml-3 space-y-6 pb-1">
                         
                         <!-- Item 1 -->
                         <div class="relative pl-8">
-                            <span class="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-blue-500 timeline-dot"></span>
-                            <h3 class="text-lg font-bold text-slate-900">Student Researcher</h3>
-                            <p class="text-sm text-blue-600 mb-1">Google XR, Zurich, CH • 2025/10 - 2026/02</p>
-                            <!-- <p class="text-sm text-slate-600">Worked on one-shot animatable human avatar creation leveraging generative video models.</p> -->
+                            <span class="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-ink timeline-dot"></span>
+                            <h3 class="text-[1.15rem] font-medium text-ink">Student Researcher</h3>
+                            <p class="label mt-1 mb-1.5">Google XR, Zurich, CH • 2025/10 - 2026/02</p>
+                            <p class="text-[1rem] text-ink-soft">Worked on distilling video models into person-specific, dynamic and animatable 3DGS avatars.</p>
                         </div>
 
                         <!-- Item 2 -->
                         <div class="relative pl-8">
-                            <span class="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-slate-300"></span>
-                            <h3 class="text-lg font-bold text-slate-900">Research Scientist Intern</h3>
-                            <p class="text-sm text-blue-600 mb-1">Meta Reality Labs Research, Pittsburgh, US • 2022/09 - 2023/03</p>
-                            <p class="text-sm text-slate-600">Worked on garment registration and relighting from the Lightstage capture.</p>
+                            <span class="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-[#d6d4cc]"></span>
+                            <h3 class="text-[1.15rem] font-medium text-ink">Research Scientist Intern</h3>
+                            <p class="label mt-1 mb-1.5">Meta Reality Labs Research, Pittsburgh, US • 2022/09 - 2023/03</p>
+                            <p class="text-[1rem] text-ink-soft">Worked on garment registration and relighting from the Lightstage capture.</p>
                         </div>
 
                         <!-- Item 3 -->
                         <div class="relative pl-8">
-                            <span class="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-slate-300"></span>
-                            <h3 class="text-lg font-bold text-slate-900">Research Assistant</h3>
-                            <p class="text-sm text-blue-600 mb-1">New York University, New York, US • 2018/07 - 2018/10</p>
-                            <p class="text-sm text-slate-600">Worked on learning 2D image and 3D point cloud registration.</p>
+                            <span class="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-[#d6d4cc]"></span>
+                            <h3 class="text-[1.15rem] font-medium text-ink">Research Assistant</h3>
+                            <p class="label mt-1 mb-1.5">New York University, New York, US • 2018/07 - 2018/10</p>
+                            <p class="text-[1rem] text-ink-soft">Worked on learning 2D image and 3D point cloud registration.</p>
                         </div>
                      </div>
                 </section>
 
-                <section id="service" class="fade-in-up scroll-mt-24">
-                    <div class="flex items-center justify-between mb-8">
-                        <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400">Professional Service</h2>
-                        <span class="h-px flex-1 bg-slate-200 ml-4"></span>
+                <section id="service" class="glass-panel rounded p-5 sm:p-6 fade-in-up scroll-mt-24">
+                    <div class="flex items-center justify-between mb-5">
+                        <h2 class="label">Professional Service</h2>
+                        <span class="h-px flex-1 bg-rule ml-4"></span>
                     </div>
 
-                    <div class="space-y-8">
+                    <div class="space-y-4">
                         
                         <div class="grid grid-cols-1 md:grid-cols-4 gap-y-2 gap-x-4 items-baseline">
                             <div class="md:col-span-1">
-                                <h3 class="text-sm font-bold text-slate-900">Workshop Organizer</h3>
+                                <h3 class="text-[1.05rem] font-medium text-ink">Workshop Organizer</h3>
                             </div>
                             <div class="md:col-span-3">
-                                <a href="https://vcai.mpi-inf.mpg.de/projects/World-in-a-Different-Light/" class="text-sm font-medium text-slate-800 hover:text-blue-600 transition-colors">
+                                <a href="https://vcai.mpi-inf.mpg.de/projects/World-in-a-Different-Light/" class="prose-link text-[1.05rem]">
                                     See the World in a Different Light: New Frontiers in Image &amp; Video Relighting
                                 </a>
-                                <div class="text-xs text-blue-600 mt-1 font-medium">
+                                <div class="label mt-1.5">
                                     CVPR 2026
                                 </div>
                             </div>
@@ -501,10 +575,10 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-4 gap-y-2 gap-x-4 items-baseline">
                             <div class="md:col-span-1">
-                                <h3 class="text-sm font-bold text-slate-900">Conference Reviewer</h3>
+                                <h3 class="text-[1.05rem] font-medium text-ink">Conference Reviewer</h3>
                             </div>
                             <div class="md:col-span-3">
-                                <p class="text-sm text-slate-600 leading-relaxed">
+                                <p class="text-[1.05rem] text-ink-soft leading-relaxed">
                                     SIGGRAPH, SIGGRAPH Asia, Eurographics, NeurIPS, CVPR, ECCV, ICCV, 3DV, WACV, AAAI
                                 </p>
                             </div>
@@ -516,51 +590,51 @@
 
                 <!--When my algorithms are not producing image, I produce image with my own camera. I would be more than happy to help with your academic or personal photography shoots! -->
                 <!-- Gallery Section -->
-                <section id="gallery" class="fade-in-up scroll-mt-24 mb-12">
-                    <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-6">Personal Gallery</h2>
-                    <div class="text-sm text-slate-600 mb-6 leading-relaxed">
-                        I love photography, <button type="button" id="travel-trigger" class="travel-trigger" aria-haspopup="dialog" aria-controls="travel-popover" aria-expanded="false">traveling</button> and anything
+                <section id="gallery" class="glass-panel rounded p-5 sm:p-6 fade-in-up scroll-mt-24">
+                    <h2 class="label mb-4">Personal Gallery</h2>
+                    <div class="text-[1.1rem] text-ink-soft mb-5 leading-[1.62]">
+                        I love <button type="button" id="photography-trigger" class="photography-trigger" aria-haspopup="dialog" aria-controls="photography-popover" aria-expanded="false">photography</button>, <button type="button" id="travel-trigger" class="travel-trigger" aria-haspopup="dialog" aria-controls="travel-popover" aria-expanded="false">traveling</button> and anything
                         <div class="relative inline-block z-20">
-                            <button type="button" onclick="toggleHikePopup(event)" class="group relative inline-block font-bold text-slate-600 hover:text-emerald-600 transition-colors cursor-pointer border-b border-dotted border-slate-400 hover:border-emerald-600 focus:outline-none">
+                            <button type="button" onclick="toggleHikePopup(event)" class="trigger hike-trigger relative inline-block">
                                 outdoor
                             </button>
                             
-                            <div id="hike-popover" class="hidden absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-72 sm:w-80 bg-white rounded-xl shadow-xl border border-slate-200 p-4 transform transition-all duration-200 text-left font-normal cursor-auto">
-                                <div class="absolute top-full left-1/2 -translate-x-1/2 border-[8px] border-transparent border-t-white"></div>
-                                <div class="absolute top-full left-1/2 -translate-x-1/2 border-[9px] border-transparent border-t-slate-200 -z-10 mt-[1px]"></div>
-                                
-                                <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
-                                    <i class="fas fa-mountain text-emerald-600"></i> My Top-5 Hikes
+                            <div id="hike-popover" class="hidden absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-max max-w-[calc(100vw-24px)] bg-white rounded-sm shadow-[0_14px_36px_rgba(20,20,15,.12)] border border-rule p-4 transform transition-all duration-200 text-left font-normal cursor-auto">
+                                <div class="pop-arrow absolute top-full left-1/2 -translate-x-1/2 border-[8px] border-transparent border-t-white"></div>
+                                <div class="pop-arrow absolute top-full left-1/2 -translate-x-1/2 border-[9px] border-transparent border-t-[#e7e7e1] -z-10 mt-[1px]"></div>
+
+                                <h3 class="label mb-3 flex items-center gap-2">
+                                    <i class="fas fa-mountain hike-mark"></i> My Top-5 Hikes
                                 </h3>
                                 <ul class="space-y-3">
                                     <li>
-                                        <a href="https://www.komoot.com/tour/2613176026?ref=itd&amp;share_token=a5JdrZwKXMWYE4iFalV77EHb34sTe8MOrZdtL3tyxOfurMuhF5&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 text-xs text-slate-600 hover:text-emerald-700 transition-colors">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover/link:bg-emerald-500 transition-colors mt-1 shrink-0"></span>
-                                            <span class="leading-tight"><span class="font-semibold">Tre Cime di Lavaredo</span> — Auronzo di Cadore, IT</span>
+                                        <a href="https://www.komoot.com/tour/2613176026?ref=itd&amp;share_token=a5JdrZwKXMWYE4iFalV77EHb34sTe8MOrZdtL3tyxOfurMuhF5&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-[#4f7d24] focus-visible:text-[#4f7d24] transition-colors">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-[#d6d4cc] group-hover/link:bg-[#6aa127] group-focus-visible/link:bg-[#6aa127] transition-colors mt-2 shrink-0"></span>
+                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-[#4f7d24] group-focus-visible/link:text-[#4f7d24]">Tre Cime di Lavaredo</span> — Auronzo di Cadore, IT</span>
                                         </a>
                                     </li>
                                     <li>
-                                        <a href="https://www.komoot.com/tour/2660114199?ref=itd&amp;share_token=aPs0ueJIfr6DBPUhcSTjGZ3ZOiWN8KU8ytYJkwx3sdB4KtPk6K&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 text-xs text-slate-600 hover:text-emerald-700 transition-colors">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover/link:bg-emerald-500 transition-colors mt-1 shrink-0"></span>
-                                            <span class="leading-tight"><span class="font-semibold">Oeschinensee</span> — Bern, CH</span>
+                                        <a href="https://www.komoot.com/tour/2660114199?ref=itd&amp;share_token=aPs0ueJIfr6DBPUhcSTjGZ3ZOiWN8KU8ytYJkwx3sdB4KtPk6K&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-[#4f7d24] focus-visible:text-[#4f7d24] transition-colors">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-[#d6d4cc] group-hover/link:bg-[#6aa127] group-focus-visible/link:bg-[#6aa127] transition-colors mt-2 shrink-0"></span>
+                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-[#4f7d24] group-focus-visible/link:text-[#4f7d24]">Oeschinensee</span> — Bern, CH</span>
                                         </a>
                                     </li>
                                     <li>
-                                        <a href="https://www.komoot.com/tour/2655126654?ref=itd&amp;share_token=aWPTPbugjb47iFZ3rAeEzeunQaJ6QI1lpk48SvXViDlY5adZ01&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 text-xs text-slate-600 hover:text-emerald-700 transition-colors">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover/link:bg-emerald-500 transition-colors mt-1 shrink-0"></span>
-                                            <span class="leading-tight"><span class="font-semibold">Morteratsch Glacier</span> — Pontresina, CH</span>
+                                        <a href="https://www.komoot.com/tour/2655126654?ref=itd&amp;share_token=aWPTPbugjb47iFZ3rAeEzeunQaJ6QI1lpk48SvXViDlY5adZ01&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-[#4f7d24] focus-visible:text-[#4f7d24] transition-colors">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-[#d6d4cc] group-hover/link:bg-[#6aa127] group-focus-visible/link:bg-[#6aa127] transition-colors mt-2 shrink-0"></span>
+                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-[#4f7d24] group-focus-visible/link:text-[#4f7d24]">Morteratsch Glacier</span> — Pontresina, CH</span>
                                         </a>
                                     </li>
                                     <li>
-                                        <a href="https://www.komoot.com/tour/1860429936?ref=itd&amp;share_token=al2N4LCXtrWSlPwlmxnSjWrhqhwM8sKlLtHt1oqELj0Tt2qAUF&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 text-xs text-slate-600 hover:text-emerald-700 transition-colors">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover/link:bg-emerald-500 transition-colors mt-1 shrink-0"></span>
-                                            <span class="leading-tight"><span class="font-semibold">Seiser Alm</span> — Kastelruth - Castelrotto, IT</span>
+                                        <a href="https://www.komoot.com/tour/1860429936?ref=itd&amp;share_token=al2N4LCXtrWSlPwlmxnSjWrhqhwM8sKlLtHt1oqELj0Tt2qAUF&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-[#4f7d24] focus-visible:text-[#4f7d24] transition-colors">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-[#d6d4cc] group-hover/link:bg-[#6aa127] group-focus-visible/link:bg-[#6aa127] transition-colors mt-2 shrink-0"></span>
+                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-[#4f7d24] group-focus-visible/link:text-[#4f7d24]">Seiser Alm</span> — Kastelruth - Castelrotto, IT</span>
                                         </a>
                                     </li>
                                     <li>
-                                        <a href="https://www.komoot.com/tour/1808857613?ref=itd&amp;share_token=av9bexat24Ab011ViYPJw2mGDd1jdS3EmftCggcPPE70FEa6wp&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 text-xs text-slate-600 hover:text-emerald-700 transition-colors">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover/link:bg-emerald-500 transition-colors mt-1 shrink-0"></span>
-                                            <span class="leading-tight"><span class="font-semibold">Olpererhutte</span> — Finkenberg, AT</span>
+                                        <a href="https://www.komoot.com/tour/1808857613?ref=itd&amp;share_token=av9bexat24Ab011ViYPJw2mGDd1jdS3EmftCggcPPE70FEa6wp&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-[#4f7d24] focus-visible:text-[#4f7d24] transition-colors">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-[#d6d4cc] group-hover/link:bg-[#6aa127] group-focus-visible/link:bg-[#6aa127] transition-colors mt-2 shrink-0"></span>
+                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-[#4f7d24] group-focus-visible/link:text-[#4f7d24]">Olpererhutte</span> — Finkenberg, AT</span>
                                         </a>
                                     </li>
                                 </ul>
@@ -570,77 +644,204 @@
 
                     <div class="relative group">
                         
-                        <button type="button" onclick="scrollGallery(-1)" class="absolute left-0 top-[128px] -translate-y-1/2 z-10 p-3 bg-white/90 rounded-full shadow-md hover:bg-white hover:text-blue-600 transition-all opacity-0 group-hover:opacity-100 -ml-5 focus:opacity-100 border border-slate-100" aria-label="Scroll gallery left">
-                            <i class="fas fa-chevron-left text-slate-700"></i>
+                        <button type="button" onclick="scrollGallery(-1)" class="absolute left-0 top-[128px] -translate-y-1/2 z-10 p-3 bg-white/95 rounded-full hover:bg-white transition-all opacity-0 group-hover:opacity-100 -ml-5 focus:opacity-100 border border-rule hover:border-ink" aria-label="Scroll gallery left">
+                            <i class="fas fa-chevron-left text-ink"></i>
                         </button>
                         
-                        <button type="button" onclick="scrollGallery(1)" class="absolute right-0 top-[128px] -translate-y-1/2 z-10 p-3 bg-white/90 rounded-full shadow-md hover:bg-white hover:text-blue-600 transition-all opacity-0 group-hover:opacity-100 -mr-5 focus:opacity-100 border border-slate-100" aria-label="Scroll gallery right">
-                            <i class="fas fa-chevron-right text-slate-700"></i>
+                        <button type="button" onclick="scrollGallery(1)" class="absolute right-0 top-[128px] -translate-y-1/2 z-10 p-3 bg-white/95 rounded-full hover:bg-white transition-all opacity-0 group-hover:opacity-100 -mr-5 focus:opacity-100 border border-rule hover:border-ink" aria-label="Scroll gallery right">
+                            <i class="fas fa-chevron-right text-ink"></i>
                         </button>
                         
                         <div id="gallery-container" class="flex items-start gap-4 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-4">
                             
-                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/DSC06653_compressed.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden rounded-lg shadow-sm border border-slate-100 bg-white">
-                                    <img src="images/DSC06653_compressed.jpg" alt="St. Moritz" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
+                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/st-moritz.jpg')">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
+                                    <img src="images/web/st-moritz.jpg" width="1333" height="2000" loading="lazy" decoding="async" alt="St. Moritz" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
                                 </div>
-                                <p class="mt-2 text-xs text-center font-medium text-slate-500 uppercase tracking-wide">St. Moritz, Switzerland</p>
+                                <p class="label mt-2.5 text-center w-0 min-w-full">St. Moritz, Switzerland</p>
                             </div>
                             
-                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/DSC08218_compressed.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden rounded-lg shadow-sm border border-slate-100 bg-white">
-                                    <img src="images/DSC08218_compressed.jpg" alt="Zermatt" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
+                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/zermatt.jpg')">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
+                                    <img src="images/web/zermatt.jpg" width="2000" height="1125" loading="lazy" decoding="async" alt="Zermatt" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
                                 </div>
-                                <p class="mt-2 text-xs text-center font-medium text-slate-500 uppercase tracking-wide">Zermatt, Switzerland</p>
+                                <p class="label mt-2.5 text-center w-0 min-w-full">Zermatt, Switzerland</p>
                             </div>
 
-                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/DSC08946_compressed.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden rounded-lg shadow-sm border border-slate-100 bg-white">
-                                    <img src="images/DSC08946_compressed.jpg" alt="Cologne" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
+                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/cologne.jpg')">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
+                                    <img src="images/web/cologne.jpg" width="2000" height="1125" loading="lazy" decoding="async" alt="Cologne" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
                                 </div>
-                                <p class="mt-2 text-xs text-center font-medium text-slate-500 uppercase tracking-wide">Cologne, Germany</p>
+                                <p class="label mt-2.5 text-center w-0 min-w-full">Cologne, Germany</p>
                             </div>
 
-                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/DSC04153-2.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden rounded-lg shadow-sm border border-slate-100 bg-white">
-                                    <img src="images/DSC04153-2.jpg" alt="DB" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
+                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/deutsche-bahn.jpg')">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
+                                    <img src="images/web/deutsche-bahn.jpg" width="1333" height="2000" loading="lazy" decoding="async" alt="DB" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
                                 </div>
-                                <p class="mt-2 text-xs text-center font-medium text-slate-500 uppercase tracking-wide">Deutsche Bahn, Germany</p>
+                                <p class="label mt-2.5 text-center w-0 min-w-full">Deutsche Bahn, Germany</p>
                             </div>
 
-                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/DSC06111_compressed.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden rounded-lg shadow-sm border border-slate-100 bg-white">
-                                    <img src="images/DSC06111_compressed.jpg" alt="Dolomite" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
+                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/tre-cime.jpg')">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
+                                    <img src="images/web/tre-cime.jpg" width="2000" height="1125" loading="lazy" decoding="async" alt="Dolomite" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
                                 </div>
-                                <p class="mt-2 text-xs text-center font-medium text-slate-500 uppercase tracking-wide">Tre Cime, Italy</p>
+                                <p class="label mt-2.5 text-center w-0 min-w-full">Tre Cime, Italy</p>
                             </div>
 
-                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/DSC06280_compressed.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden rounded-lg shadow-sm border border-slate-100 bg-white">
-                                    <img src="images/DSC06280_compressed.jpg" alt="Venice" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
+                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/venice.jpg')">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
+                                    <img src="images/web/venice.jpg" width="2000" height="1333" loading="lazy" decoding="async" alt="Venice" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
                                 </div>
-                                <p class="mt-2 text-xs text-center font-medium text-slate-500 uppercase tracking-wide">Venice, Italy</p>
+                                <p class="label mt-2.5 text-center w-0 min-w-full">Venice, Italy</p>
                             </div>
 
-                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/DSC09200_compressed.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden rounded-lg shadow-sm border border-slate-100 bg-white">
-                                    <img src="images/DSC09200_compressed.jpg" alt="Xiamen" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
+                            <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/xiamen.jpg')">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
+                                    <img src="images/web/xiamen.jpg" width="2000" height="1333" loading="lazy" decoding="async" alt="Xiamen" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
                                 </div>
-                                <p class="mt-2 text-xs text-center font-medium text-slate-500 uppercase tracking-wide">Xiamen, China</p>
+                                <p class="label mt-2.5 text-center w-0 min-w-full">Xiamen, China</p>
                             </div>
 
                             </div>
                     </div>
                 </section>
                 
-                <footer class="pt-8 border-t border-slate-200 text-center md:text-left">
-                    <p class="text-xs text-slate-400">
+                <footer class="pt-5 pb-2 border-t border-rule text-center md:text-left">
+                    <p class="text-[0.85rem] leading-relaxed text-ink-faint">
                         © 2026 Jianchun Chen. Built with Tailwind CSS. <br>
-                        Designed with <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="underline hover:text-slate-600">Gemini 3 Pro</a>.
-                        Photo credit: <a href="https://hans1984.github.io/" target="_blank" rel="noopener noreferrer" class="underline hover:text-slate-600">Chao Wang</a>.
+                        Designed with <a href="https://claude.ai/" target="_blank" rel="noopener noreferrer">Claude Opus 5.5</a>.
+                        Photo credit: <a href="https://hans1984.github.io/" target="_blank" rel="noopener noreferrer">Chao Wang</a>.
                     </p>
                 </footer>
             </div>
+        </div>
+    </div>
+
+    <!-- Photography optics: shown only when its Gallery trigger is opened. -->
+    <div id="photography-popover" class="photography-popover" role="dialog" aria-label="Interactive photography optics" aria-describedby="photography-help" tabindex="-1" hidden>
+        <span id="photography-help" class="sr-only">Move across the sketch or use arrow keys: left and right change focus, up and down change aperture. Tap on touch screens. The numbers follow the animation using an illustrative thin-lens model. Press Escape to close.</span>
+        <button type="button" id="photography-close" class="photography-close" aria-label="Close photography sketch">&times;</button>
+        <!-- Horizontal flower study; one proportionally scaled scene on every screen. -->
+        <div id="ambient-light" aria-hidden="true">
+            <svg id="focus-optics" class="ambient-optics" data-photons-paused="true" viewBox="0 144 1280 416" preserveAspectRatio="xMidYMid meet" fill="none" focusable="false" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="optics-glass" x1="0" y1="0" x2="1" y2="0">
+                        <stop stop-color="#bdb7a8" stop-opacity=".26"/>
+                        <stop offset=".5" stop-color="#ffffff" stop-opacity=".02"/>
+                        <stop offset="1" stop-color="#bdb7a8" stop-opacity=".28"/>
+                    </linearGradient>
+                    <filter id="optics-image-softness" x="-100%" y="-100%" width="300%" height="300%">
+                        <feGaussianBlur id="optics-image-blur" stdDeviation="0"/>
+                    </filter>
+                    <clipPath id="optics-film-gate"><rect id="optics-film-gate-rect"/></clipPath>
+                    <!-- Normalized routes let light packets follow the same changing rays. -->
+                    <path id="optics-photon-route-upper" pathLength="1000"/>
+                    <path id="optics-photon-route-lower" pathLength="1000"/>
+                    <path id="optics-photon-route-center" pathLength="1000"/>
+                    <!-- One actual subject, reused upside down for the projected photograph. -->
+                    <g id="optics-subject-shape" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M0 42C-7 8 10-20 0-61M-2 15C-27 14-33-3-30-12C-13-12-1 0-2 15ZM1-9C26-10 33-25 30-33C13-32 2-20 1-9Z"/>
+                        <circle cy="-73" r="10"/>
+                        <path d="M-7-82C-25-115 25-115 7-82M7-82C27-110 48-70 10-73M10-73C44-75 24-34 7-64M7-64C25-31-25-31-7-64M-7-64C-27-36-48-76-10-73M-10-73C-44-71-24-112-7-82Z"/>
+                        <ellipse cy="44" rx="29" ry="7"/>
+                        <path d="M-29 44L-21 86Q0 96 21 86L29 44M-23 76Q0 84 23 76"/>
+                    </g>
+                </defs>
+                <path id="optics-axis" class="optics-axis"/>
+                <path id="optics-cone" class="optics-cone"/>
+                <path id="optics-ray-upper" class="optics-ray optics-ray-cool"/>
+                <path id="optics-ray-lower" class="optics-ray optics-ray-warm"/>
+                <path id="optics-ray-center" class="optics-ray optics-ray-center"/>
+                <g id="optics-object" class="optics-subject">
+                    <use id="optics-object-drawing" href="#optics-subject-shape"/>
+                </g>
+                <g class="optics-assembly">
+                    <path id="optics-lens-1" class="optics-lens" d="M0-100C-40-60-40 60 0 100C40 60 40-60 0-100Z"/>
+                    <path id="optics-lens-2" class="optics-lens" d="M-22-100C18-55 18 55-22 100H-4C45 55 45-55-4-100Z"/>
+                    <path id="optics-lens-3" class="optics-lens" d="M-24-100Q0 0-24 100H24Q0 0 24-100Z"/>
+                    <path id="optics-lens-4" class="optics-lens" d="M0-100C-40-60-40 60 0 100C40 60 40-60 0-100Z"/>
+                    <path id="optics-lens-5" class="optics-lens" d="M-22-100C18-55 18 55-22 100H-4C45 55 45-55-4-100Z"/>
+                    <path id="optics-lens-6" class="optics-lens" d="M0-100C-40-60-40 60 0 100C40 60 40-60 0-100Z"/>
+                    <g id="optics-aperture" class="optics-aperture">
+                        <path id="optics-stop" class="optics-stop"/>
+                    </g>
+                </g>
+                <g id="optics-focus" class="optics-focus">
+                    <path id="optics-focus-plane" class="optics-focus-plane"/>
+                    <circle r="3.2"/>
+                </g>
+                <g id="optics-film" class="optics-film">
+                    <rect id="optics-film-frame" class="optics-film-frame" rx="5"/>
+                    <rect id="optics-film-border" class="optics-film-border" rx="2"/>
+                    <g class="optics-sprockets">
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                        <rect class="optics-sprocket" rx="1.5"/>
+                    </g>
+                    <g clip-path="url(#optics-film-gate)">
+                        <use id="optics-film-image" class="optics-subject" href="#optics-subject-shape" filter="url(#optics-image-softness)"/>
+                        <circle id="optics-film-blur" class="optics-blur-disc"/>
+                    </g>
+                </g>
+                <g class="optics-photons">
+                    <g class="optics-photon-stream optics-photon-cool">
+                        <use class="optics-photon optics-photon-tail-far" href="#optics-photon-route-upper"/>
+                        <use class="optics-photon optics-photon-tail-mid" href="#optics-photon-route-upper"/>
+                        <use class="optics-photon optics-photon-tail-near" href="#optics-photon-route-upper"/>
+                        <use class="optics-photon optics-photon-neck" href="#optics-photon-route-upper"/>
+                        <use class="optics-photon optics-photon-head" href="#optics-photon-route-upper"/>
+                    </g>
+                    <g class="optics-photon-stream optics-photon-warm">
+                        <use class="optics-photon optics-photon-tail-far" href="#optics-photon-route-lower"/>
+                        <use class="optics-photon optics-photon-tail-mid" href="#optics-photon-route-lower"/>
+                        <use class="optics-photon optics-photon-tail-near" href="#optics-photon-route-lower"/>
+                        <use class="optics-photon optics-photon-neck" href="#optics-photon-route-lower"/>
+                        <use class="optics-photon optics-photon-head" href="#optics-photon-route-lower"/>
+                    </g>
+                    <g class="optics-photon-stream optics-photon-neutral">
+                        <use class="optics-photon optics-photon-tail-far" href="#optics-photon-route-center"/>
+                        <use class="optics-photon optics-photon-tail-mid" href="#optics-photon-route-center"/>
+                        <use class="optics-photon optics-photon-tail-near" href="#optics-photon-route-center"/>
+                        <use class="optics-photon optics-photon-neck" href="#optics-photon-route-center"/>
+                        <use class="optics-photon optics-photon-head" href="#optics-photon-route-center"/>
+                    </g>
+                </g>
+            </svg>
+        </div>
+        <div id="photography-dof" class="photography-dof">
+            <div class="dof-equation" title="Thin-lens approximation; all distances use the same unit in the equation. For q ≥ 1, the far limit is infinity.">
+                <math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="D is approximately 2 s q divided by 1 minus q squared">
+                    <mi mathvariant="normal">𝒟</mi><mo>≈</mo>
+                    <mfrac><mrow><mn>2</mn><mi>s</mi><mi>q</mi></mrow><mrow><mn>1</mn><mo>−</mo><msup><mi>q</mi><mn>2</mn></msup></mrow></mfrac>
+                </math>
+                <math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="q equals N c times s minus f divided by f squared">
+                    <mi>q</mi><mo>=</mo>
+                    <mfrac><mrow><mi>N</mi><mi>c</mi><mo>(</mo><mi>s</mi><mo>−</mo><mi>f</mi><mo>)</mo></mrow><msup><mi>f</mi><mn>2</mn></msup></mfrac>
+                </math>
+            </div>
+            <div class="dof-settings" aria-label="Live camera readout">
+                <span title="Focal length"><i>f</i> = 50 mm</span>
+                <span title="F-number"><i>N</i> = <output id="dof-aperture" aria-label="F-number" aria-live="off">2.80</output></span>
+                <span title="Focus distance"><i>s</i> = <output id="dof-distance" aria-label="Focus distance in metres" aria-live="off">2.00</output> m</span>
+                <span title="Acceptable circle of confusion"><i>c</i> = 0.03 mm</span>
+            </div>
+            <div class="dof-result">
+                <span><math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="D approximately"><mi mathvariant="normal">𝒟</mi><mo>≈</mo></math> <output id="dof-total" aria-label="Estimated sharp range" aria-live="off">26.32 cm</output></span>
+                <output id="dof-limits" title="Near and far limits" aria-label="Near and far limits in metres" aria-live="off">[1.877, 2.140] m</output>
+            </div>
+            <p class="dof-credit">Kudos to <a href="https://www.youtube.com/@marclevoy" target="_blank" rel="noopener noreferrer">Marc Levoy’s Digital Photography course</a></p>
         </div>
     </div>
 
@@ -651,9 +852,9 @@
     </div>
 
     <!-- Lightbox Modal -->
-    <div id="lightbox" class="fixed inset-0 z-50 bg-black/90 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-300" onclick="closeModal()">
+    <div id="lightbox" class="fixed inset-0 z-50 bg-[#0b0b0b]/95 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-300" onclick="closeModal()">
     
-        <img id="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Full size" class="max-w-full max-h-[90vh] rounded-lg shadow-2xl transform scale-95 transition-transform duration-300 object-contain">
+        <img id="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Full size" class="max-w-full max-h-[90vh] transform scale-95 transition-transform duration-300 object-contain">
         
         <button type="button" class="absolute top-4 right-4 text-white hover:text-gray-300 text-3xl focus:outline-none cursor-pointer p-2" title="Close" aria-label="Close image viewer">
             &times;
@@ -661,16 +862,7 @@
     </div>
 
     <script>
-        const profileImages = [
-            "images/7951755006959_.pic_hd-2.jpg",
-            "images/8071755007099_.pic_hd-2.jpg",
-            "images/8201755007460_.pic_hd-2.jpg",
-            // "images/DSC02507-2.jpg"
-            // "https://api.dicebear.com/7.x/avataaars/svg?seed=Zoey&backgroundColor=ffdfd3",
-            // "https://api.dicebear.com/7.x/avataaars/svg?seed=Jack&backgroundColor=e1f8dc"
-        ];
-        const randomImage = profileImages[Math.floor(Math.random() * profileImages.length)];
-        document.getElementById('profile-image').src = randomImage;
+        // The profile photo is picked right where it appears (see the profile card above).
         
         // --- Gallery Scroll Logic ---
         const galleryContainer = document.getElementById('gallery-container');
@@ -685,7 +877,10 @@
         const lightboxImg = document.getElementById('lightbox-img');
         const emptyLightboxImage = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 
+        let lightboxCloseTimer = 0;
+
         function openModal(src) {
+            clearTimeout(lightboxCloseTimer); // a close started just before must not hide this photo
             lightbox.classList.remove('hidden');
             // Small delay to allow display:block to apply before changing opacity for transition
             requestAnimationFrame(() => {
@@ -700,7 +895,7 @@
             lightbox.classList.add('opacity-0');
             lightboxImg.classList.remove('scale-100');
             lightboxImg.classList.add('scale-95');
-            setTimeout(() => {
+            lightboxCloseTimer = setTimeout(() => {
                 lightbox.classList.add('hidden');
                 lightboxImg.src = emptyLightboxImage;
             }, 300);
@@ -747,7 +942,21 @@
             if (event) event.stopPropagation();
             
             const popover = document.getElementById('hike-popover');
-            if (popover) popover.classList.toggle('hidden');
+            if (!popover) return;
+            popover.classList.toggle('hidden');
+            // Keep the lists on screen when "outdoor" sits near a screen edge; the arrow keeps pointing at it.
+            const arrows = popover.querySelectorAll(':scope > .pop-arrow');
+            popover.style.marginLeft = '';
+            popover.removeAttribute('data-below');
+            arrows.forEach(arrow => { arrow.style.marginLeft = ''; });
+            if (popover.classList.contains('hidden')) return;
+            if (popover.getBoundingClientRect().top < 12) popover.setAttribute('data-below', '');
+            const box = popover.getBoundingClientRect();
+            const dx = box.left < 12 ? 12 - box.left : box.right > window.innerWidth - 12 ? window.innerWidth - 12 - box.right : 0;
+            if (dx) {
+                popover.style.marginLeft = dx + 'px';
+                arrows.forEach(arrow => { arrow.style.marginLeft = -dx + 'px'; });
+            }
         }
 
         // Optional: Close the popover if clicking anywhere else on the screen

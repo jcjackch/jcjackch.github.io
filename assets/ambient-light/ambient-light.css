@@ -1,0 +1,140 @@
+/* A compact Gallery popover; there is no page or Biography background. */
+.photography-trigger {
+    font: inherit;
+    color: #14140f;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1px;
+    text-underline-offset: .18em;
+    text-decoration-color: rgba(20, 20, 15, .45);
+}
+.photography-trigger:hover { text-decoration-color: currentColor; }
+.photography-trigger:focus-visible, .photography-close:focus-visible {
+    outline: 2px solid #14140f;
+    outline-offset: 3px;
+}
+.photography-popover {
+    position: fixed;
+    z-index: 40;
+    width: min(320px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    isolation: isolate;
+    border: 1px solid #e7e7e1;
+    border-radius: 3px;
+    background: #fff;
+    box-shadow: 0 14px 36px rgba(20, 20, 15, .14);
+}
+.photography-popover[hidden] { display: none; }
+.photography-popover:focus-visible { outline: 2px solid #14140f; outline-offset: 3px; }
+.photography-close {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: #8b8b83;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+.photography-close:hover { color: #14140f; background: #f3f2ee; }
+
+#ambient-light {
+    position: relative;
+    aspect-ratio: 1280 / 416;
+    margin: 16px 0 4px;
+    z-index: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+    contain: strict;
+}
+
+.photography-dof { padding: 0 14px 12px; color: #55554e; }
+.photography-dof math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; font-size: 16px; }
+.dof-equation { display: flex; justify-content: center; align-items: center; gap: 24px; padding: 0 0 8px; color: #14140f; }
+.dof-equation > math { flex: none; }
+.dof-settings { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 10px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.dof-settings > span { white-space: nowrap; }
+.dof-settings i { font-family: "Cambria Math", math; font-size: 12px; }
+.dof-result { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; margin: 8px 0; padding: 6px 8px; border: 1px solid #ece9e1; border-radius: 2px; background: #f7f6f2; font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.dof-result > span { white-space: nowrap; color: #14140f; }
+#dof-limits { white-space: nowrap; font-size: 10px; }
+.dof-credit { margin: 0; font-size: 9.5px; font-style: italic; line-height: 1.5; color: #8b8b83; }
+.dof-credit a { color: #55554e; text-decoration: underline dotted; text-underline-offset: 2px; }
+.dof-credit a:focus-visible { outline: 2px solid #14140f; outline-offset: 2px; }
+
+.ambient-optics { display: block; width: 100%; height: 100%; pointer-events: none; }
+.ambient-optics path, .ambient-optics circle, .ambient-optics ellipse, .ambient-optics rect {
+    vector-effect: non-scaling-stroke;
+}
+
+.optics-lens {
+    fill: url(#optics-glass);
+    stroke: #8b8678;
+    stroke-width: 1.25;
+    stroke-opacity: .7;
+}
+
+.optics-axis { stroke: #a8a497; stroke-width: 1; stroke-opacity: .23; stroke-dasharray: 4 10; }
+.optics-ray { stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+.optics-ray-cool { stroke: #7a8b95; stroke-opacity: .7; }
+.optics-ray-warm { stroke: #b8925a; stroke-opacity: .66; }
+.optics-ray-center { stroke: #9a9789; stroke-opacity: .45; stroke-dasharray: 4 7; }
+.optics-cone { fill: #b9b29f; fill-opacity: .08; }
+
+.optics-subject { stroke: #7d9468; stroke-width: 1.55; stroke-opacity: .8; }
+.optics-stop { stroke: #8b8678; stroke-width: 1.5; stroke-opacity: .75; fill: #b5b0a2; fill-opacity: .16; }
+
+.optics-film-frame { stroke: #8f8a7d; stroke-width: 1.6; stroke-opacity: .72; fill: #c9c3b4; fill-opacity: .05; }
+.optics-film-border { stroke: #8f8a7d; stroke-width: 1; stroke-opacity: .42; }
+.optics-sprocket { stroke: #8f8a7d; stroke-width: 1; stroke-opacity: .52; }
+.optics-blur-disc { fill: #dccfb2; fill-opacity: .22; stroke: #b49a6e; stroke-width: 1; stroke-opacity: .5; }
+
+.optics-focus { stroke: #7d9468; stroke-width: 1.2; stroke-opacity: .7; }
+.optics-focus-plane { stroke-dasharray: 4 7; opacity: .65; }
+.optics-focus > circle { fill: #7d9468; fill-opacity: .65; stroke: none; }
+
+/* Two spaced packets per ray. Nested dashes fade behind the bright leading tip;
+   positive tail offsets keep the entire trail behind each forward-moving photon. */
+.optics-photon-cool { color: #5f7480; --photon-delay: -1s; }
+.optics-photon-warm { color: #a8803f; --photon-delay: -2.2s; }
+.optics-photon-neutral { color: #7f8a6c; --photon-delay: -3.4s; }
+.optics-photon {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: var(--tail-length) calc(500px - var(--tail-length));
+    animation: optics-photon-travel 7s linear infinite;
+    animation-delay: var(--photon-delay);
+}
+.optics-photon-tail-far { --tail-length: 40px; stroke-width: 2.6; stroke-opacity: .09; }
+.optics-photon-tail-mid { --tail-length: 28px; stroke-width: 2.2; stroke-opacity: .15; }
+.optics-photon-tail-near { --tail-length: 16px; stroke-width: 1.8; stroke-opacity: .25; }
+.optics-photon-neck { --tail-length: 6px; stroke-width: 1.8; stroke-opacity: .4; }
+.optics-photon-head { --tail-length: 1px; stroke-width: 3; stroke-opacity: .8; }
+@keyframes optics-photon-travel {
+    from { stroke-dashoffset: var(--tail-length); }
+    to { stroke-dashoffset: calc(var(--tail-length) - 1000px); }
+}
+.ambient-optics[data-photons-paused="true"] .optics-photon { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+    .optics-photons { display: none; }
+    .optics-photon { animation: none; }
+}
+@media (max-width: 767px) {
+    /* The whole sketch shrinks uniformly; lighter strokes keep small details airy. */
+    .optics-lens, .optics-subject, .optics-stop, .optics-film-frame { stroke-width: 1; }
+    .optics-ray, .optics-film-border, .optics-sprocket, .optics-focus { stroke-width: .75; }
+}

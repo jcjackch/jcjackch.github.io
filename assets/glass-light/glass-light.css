@@ -1,0 +1,13 @@
+/* The lamp-lit paper sits behind all content, seen through the glass panels (styled in index.html). */
+#glass-light {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+}
+#glass-light[hidden] { display: none; }
+@media print {
+    #glass-light { display: none; }
+}

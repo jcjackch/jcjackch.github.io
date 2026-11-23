@@ -59,7 +59,7 @@ for (const group of [palette.lived, palette.visited]) {
 }
 const swatches = [palette.lived.fill, palette.lived.stroke, palette.visited.fill, palette.visited.stroke].map(colorChannels);
 const distance = (a, b) => Math.hypot(...a.map((value, index) => value - b[index]));
-for (const neutral of [palette.other.fill, palette.other.stroke, '#234963', '#325971']) {
+for (const neutral of [palette.other.fill, palette.other.stroke, '#2d3f48', '#3a4c55']) {
     assert.ok(swatches.every(swatch => distance(swatch, colorChannels(neutral)) > 0.16), 'Unvisited land and ocean must not glow as highlights at night');
 }
 assert.ok(distance(colorChannels(palette.lived.fill), colorChannels(palette.visited.fill)) > 0.15, 'The muted highlight colors stay distinct');

@@ -57,7 +57,7 @@
     const palette = {
         lived: { label: 'Warm sand', fill: '#c6ad91', stroke: '#ddd0bf', marker: '#d1bda5' },
         visited: { label: 'Dusty lavender', fill: '#baa3bd', stroke: '#d7cbd8', marker: '#c8b7ca' },
-        other: { fill: '#789caa', stroke: '#385d72' }
+        other: { fill: '#8b927f', stroke: '#4b5448' }
     };
     function countryCategory(code) {
         return livedCodes.has(code) ? 'lived' : visitedCodes.has(code) ? 'visited' : 'other';
@@ -98,9 +98,9 @@
         map.width = Math.min(4096, renderer.capabilities.maxTextureSize);
         map.height = map.width / 2;
         const ctx = map.getContext('2d');
-        ctx.fillStyle = '#234963';
+        ctx.fillStyle = '#2d3f48';
         ctx.fillRect(0, 0, map.width, map.height);
-        ctx.strokeStyle = '#325971';
+        ctx.strokeStyle = '#3a4c55';
         ctx.lineWidth = 0.7;
         for (let lng = -180; lng <= 180; lng += 15) {
             const x = (lng + 180) / 360 * map.width;
@@ -192,11 +192,11 @@
                         highlightDistance = min(highlightDistance, distance(color, highlightColors[i]));
                     }
                     float highlighted = 1.0 - smoothstep(0.03, 0.16, highlightDistance);
-                    vec3 night = color * vec3(0.15, 0.22, 0.32);
+                    vec3 night = color * vec3(0.17, 0.19, 0.22);
                     night = mix(night, color * 0.60, highlighted);
                     vec3 day = color * (0.78 + 0.22 * max(solar, 0.0));
                     float rim = pow(1.0 - max(dot(normalize(viewNormal), normalize(viewDirection)), 0.0), 3.0);
-                    vec3 atmosphere = vec3(0.16, 0.38, 0.56) * rim * (0.35 + 0.65 * daylight);
+                    vec3 atmosphere = vec3(0.30, 0.33, 0.32) * rim * (0.35 + 0.65 * daylight);
                     gl_FragColor = vec4(mix(night, day, daylight) + atmosphere, 1.0);
                 }`
         });
