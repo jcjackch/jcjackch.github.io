@@ -3,203 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ebe9e2" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
     <title>Jianchun Chen</title>
+    <script defer src="assets/three-loader.js"></script>
     <link rel="stylesheet" href="assets/ambient-light/ambient-light.css">
     <script defer src="assets/ambient-light/depth-of-field.js"></script>
     <script defer src="assets/ambient-light/ambient-light.js"></script>
+    <script defer src="assets/ambient-light/optics-3d.js"></script>
     <link rel="stylesheet" href="assets/travel/travel.css">
     <script defer src="assets/travel/travel.js"></script>
+    <script defer src="assets/league/league-tokens.js"></script>
     <link rel="stylesheet" href="assets/glass-light/glass-light.css">
     <script defer src="assets/glass-light/glass-light.js"></script>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome -->
-     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&amp;display=swap" rel="stylesheet">
-    
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        serif: ['Newsreader', 'Georgia', '"Times New Roman"', 'serif'],
-                        ui: ['ui-sans-serif', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Helvetica', 'Arial', 'sans-serif'],
-                    },
-                    colors: {
-                        ink: { DEFAULT: '#14140f', soft: '#55554e', faint: '#8b8b83' },
-                        rule: '#e7e7e1',
-                        paper: '#ebe9e2',
-                        academic: {
-                            50: '#f8fafc',
-                            100: '#f1f5f9',
-                            500: '#64748b',
-                            800: '#1e293b',
-                            900: '#0f172a',
-                        },
-                        accent: '#3b82f6',
-                    }
-                }
-            }
-        }
-    </script>
-    
-    <style>
-        /* Editorial palette: warm paper, ink text, hairline rules. */
-        :root {
-            --ink: #14140f; --ink-soft: #55554e; --ink-faint: #8b8b83; --rule: #e7e7e1;
-            --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-            --ease: cubic-bezier(.2, 0, .1, 1);
-        }
-        body {
-            font-optical-sizing: auto;
-            text-rendering: optimizeLegibility;
-            -webkit-font-smoothing: antialiased;
-        }
-        /* Ground glass: translucent warm white with a fine grain. It blurs the light field behind it,
-           and brightens where the cone of light meets it (--lx / --ly come from glass-light.js). */
-        .glass-panel {
-            background-color: rgba(255, 255, 255, .5);
-            background-image:
-                radial-gradient(320px circle at var(--lx, -100vmax) var(--ly, -100vmax), rgba(255, 250, 236, .9), rgba(255, 250, 236, .34) 42%, rgba(255, 250, 236, 0) 72%),
-                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-            -webkit-backdrop-filter: blur(14px) saturate(1.05);
-            backdrop-filter: blur(14px) saturate(1.05);
-            border: 1px solid rgba(255, 255, 255, .72);
-            box-shadow: 0 0 0 1px rgba(20, 20, 15, .05), 0 1px 3px rgba(20, 20, 15, .04);
-        }
-        /* Small uppercase sans labels for headings, meta lines and captions. */
-        .label, .nav-label, .link-label {
-            font-family: var(--font-ui);
-            font-size: .7rem;
-            font-weight: 500;
-            line-height: 1.3;
-            letter-spacing: .13em;
-            text-transform: uppercase;
-            color: var(--ink-soft);
-        }
-        .link-label { text-decoration: none; transition: color .26s var(--ease); }
-        .link-label:hover, .nav-label:hover { color: var(--ink); }
-        .award {
-            display: flex; width: fit-content; align-items: center; gap: .45em;
-            margin-top: .5rem; padding: .32em .65em .3em;
-            font-style: normal; font-weight: 600; color: #6f4f0a;
-            background: #f6eedb; border: 1px solid #e9d7ab; border-radius: 2px;
-        }
-        .award i { font-size: .8rem; color: #a87b16; }
-        /* Prose links: ink with a faint underline that firms up on hover. */
-        #about a, #service .prose-link, footer a {
-            color: var(--ink);
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: .18em;
-            text-decoration-color: rgba(20, 20, 15, .3);
-            transition: text-decoration-color .26s var(--ease);
-        }
-        #about a:hover, #service .prose-link:hover, footer a:hover { text-decoration-color: currentColor; }
-        .authors a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .18em; transition: text-decoration-color .26s var(--ease); }
-        .authors a:hover { text-decoration-color: rgba(20, 20, 15, .4); }
-        .paper-title a { text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: .16em; transition: text-decoration-color .26s var(--ease); }
-        .paper-title a:hover { text-decoration-color: rgba(20, 20, 15, .4); }
-        /* Inline popover triggers (outdoor, photography, traveling): dotted ink underline. */
-        .trigger, .photography-trigger, .travel-trigger {
-            font: inherit; font-weight: inherit; color: var(--ink);
-            background: none; border: 0; padding: 0; cursor: pointer;
-            text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .18em;
-            text-decoration-color: rgba(20, 20, 15, .45);
-            transition: text-decoration-color .26s var(--ease);
-        }
-        .trigger:hover, .photography-trigger:hover, .travel-trigger:hover,
-        .photography-trigger[aria-expanded="true"], .travel-trigger[aria-expanded="true"] {
-            color: var(--ink); border: 0; text-decoration-color: currentColor;
-        }
-        .trigger:focus-visible, .photography-trigger:focus-visible, .travel-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
-        /* Profile portrait: square crop, lower part fading into the glass card. */
-        .profile-photo img {
-            -webkit-mask-image: linear-gradient(to right, #000 58%, transparent 100%);
-            mask-image: linear-gradient(to right, #000 58%, transparent 100%);
-        }
-        @media (min-width: 1024px) {
-            .profile-photo img {
-                -webkit-mask-image: linear-gradient(#000 60%, transparent 100%);
-                mask-image: linear-gradient(#000 60%, transparent 100%);
-            }
-        }
-        /* Hikes link to komoot: a moss green (readable on white) with komoot's own brighter green for the dots. */
-        :root { --trail: #4f7d24; --trail-bright: #6aa127; }
-        .hike-mark { color: var(--trail); }
-        /* Not enough room above "outdoor": open the list below it instead. */
-        #hike-popover[data-below] { top: 100%; bottom: auto; margin-top: .75rem; margin-bottom: 0; }
-        #hike-popover[data-below] > .pop-arrow { display: none; }
-        div:has(> #hike-popover:not(.hidden)) > .trigger,
-        .hike-trigger:hover { color: var(--trail); text-decoration-color: currentColor; }
-        
-        /* Hide scrollbar for Chrome, Safari and Opera */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        /* Hide scrollbar for IE, Edge and Firefox */
-        .no-scrollbar {
-            -ms-overflow-style: none;  /* IE and Edge */
-            scrollbar-width: none;  /* Firefox */
-        }
-
-        .paper-card {
-            transition: border-color .26s var(--ease);
-        }
-        .paper-card:hover {
-            border-color: #cfccc2;
-        }
-
-        /* Timeline Dot Animation */
-        .timeline-dot::before {
-            content: '';
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            background-color: inherit;
-            border-radius: 50%;
-            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
-        }
-        
-        @keyframes pulse-ring {
-            0% { transform: scale(0.8); opacity: 0.8; }
-            100% { transform: scale(2.4); opacity: 0; }
-        }
-
-        /* Fade In Animation */
-        .fade-in-up {
-            animation: fadeInUp 0.8s ease-out forwards;
-            opacity: 0;
-            transform: translateY(20px);
-        }
-        
-        @keyframes fadeInUp {
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .delay-100 { animation-delay: 0.1s; }
-        .delay-200 { animation-delay: 0.2s; }
-        .delay-300 { animation-delay: 0.3s; }
-
-        @media (prefers-reduced-motion: reduce) {
-            .fade-in-up,
-            .timeline-dot::before {
-                animation: none;
-            }
-
-            .fade-in-up {
-                opacity: 1;
-                transform: none;
-            }
-        }
-
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&amp;display=swap" rel="stylesheet">
+    <!-- Prebuilt Tailwind CSS and the page's own styles (source: assets/site.src.css). -->
+    <link rel="stylesheet" href="assets/site.css">
 </head>
-<body class="bg-paper text-ink font-serif selection:bg-[#e8e4d8] selection:text-ink">
-    <!-- Light field behind the page: a cone of light toward the pointer, diffused by the glass panels. -->
+<body class="bg-paper text-ink font-serif selection:bg-selection selection:text-ink">
+    <!-- Light behind the page: a beam through the pointer, crossing the glass panels and dust in the air (three.js). -->
     <canvas id="glass-light" aria-hidden="true"></canvas>
 
 
@@ -218,9 +46,9 @@
                                 // One of three portraits per visit, each with its own square framing (runs before the photo loads).
                                 (function () {
                                     const profileImages = [
-                                        { src: "images/web/profile-1.jpg", position: "72% 50%" },
-                                        { src: "images/web/profile-2.jpg", position: "50% 38%" },
-                                        { src: "images/web/profile-3.jpg", position: "50% 37%" },
+                                        { src: "images/web/small/profile-1.jpg", position: "72% 50%" },
+                                        { src: "images/web/small/profile-2.jpg", position: "50% 38%" },
+                                        { src: "images/web/small/profile-3.jpg", position: "50% 37%" },
                                         // { src: "images/DSC02507-2.jpg", position: "50% 50%" },
                                     ];
                                     const pick = profileImages[Math.floor(Math.random() * profileImages.length)];
@@ -229,7 +57,7 @@
                                     img.src = pick.src;
                                 })();
                             </script>
-                            <noscript><img src="images/web/profile-1.jpg" alt="Profile" class="absolute inset-0 h-full w-full object-cover rounded-l-[3px] lg:static lg:block lg:h-auto lg:aspect-square lg:rounded-none lg:rounded-t-[3px]" style="object-position: 72% 50%"></noscript>
+                            <noscript><img src="images/web/small/profile-1.jpg" alt="Profile" class="absolute inset-0 h-full w-full object-cover rounded-l-[3px] lg:static lg:block lg:h-auto lg:aspect-square lg:rounded-none lg:rounded-t-[3px]" style="object-position: 72% 50%"></noscript>
                         </div>
 
                         <div class="profile-info flex-1 min-w-0 self-center p-5 lg:p-0">
@@ -249,7 +77,7 @@
                                 <button type="button" onclick="toggleEmailPopup(event)" class="w-9 h-9 inline-flex items-center justify-center rounded-sm border border-rule text-ink-soft hover:text-ink hover:border-ink transition-colors cursor-pointer" title="Contact Email" aria-label="Show contact email">
                                     <i class="fas fa-envelope"></i>
                                 </button>
-                                <div id="email-popover" class="hidden absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-ink text-white text-[11px] px-3 py-2 rounded-sm shadow-lg z-50">
+                                <div id="email-popover" class="hidden absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-max bg-ink text-paper text-[11px] px-3 py-2 rounded-sm shadow-lg z-50">
                                     <span class="font-mono">jchen [at] mpi-inf [dot] mpg [dot] de</span>
                                     <div class="absolute top-full left-1/2 -translate-x-1/2 border-[6px] border-transparent border-t-ink"></div>
                                 </div>
@@ -359,7 +187,7 @@
                     <div class="space-y-4">
                         <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
                             <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
-                                <video src="images/web/egorelight.mp4" poster="images/web/egorelight.jpg" width="480" height="270" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
+                                <video src="images/web/egorelight.mp4" poster="images/web/egorelight.jpg" width="480" height="270" loop muted playsinline preload="none" data-autoplay aria-label="Paper result clip" class="paper-clip block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
                                 <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
@@ -384,7 +212,7 @@
 
                         <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
                             <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
-                                <video src="images/web/structgs.mp4" poster="images/web/structgs.jpg" width="480" height="270" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
+                                <video src="images/web/structgs.mp4" poster="images/web/structgs.jpg" width="480" height="270" loop muted playsinline preload="none" data-autoplay aria-label="Paper result clip" class="paper-clip block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
                                 <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
@@ -406,7 +234,7 @@
 
                         <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
                             <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
-                                <video src="images/web/olatverse.mp4" poster="images/web/olatverse.jpg" width="400" height="166" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
+                                <video src="images/web/olatverse.mp4" poster="images/web/olatverse.jpg" width="400" height="166" loop muted playsinline preload="none" data-autoplay aria-label="Paper result clip" class="paper-clip block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
                                 <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
@@ -428,7 +256,7 @@
 
                         <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
                             <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
-                                <video src="images/web/RHC.mp4" poster="images/web/RHC.jpg" width="800" height="450" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
+                                <video src="images/web/RHC.mp4" poster="images/web/RHC.jpg" width="800" height="450" loop muted playsinline preload="none" data-autoplay aria-label="Paper result clip" class="paper-clip block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
                                 <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
@@ -450,7 +278,7 @@
                     
                         <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
                             <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
-                                <video src="images/web/EgoAvatar.mp4" poster="images/web/EgoAvatar.jpg" width="480" height="244" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
+                                <video src="images/web/EgoAvatar.mp4" poster="images/web/EgoAvatar.jpg" width="480" height="244" loop muted playsinline preload="none" data-autoplay aria-label="Paper result clip" class="paper-clip block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
                                 <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
@@ -474,7 +302,7 @@
 
                         <div class="paper-card rounded-sm p-4 border border-rule flex flex-col md:flex-row gap-5">
                             <div class="shrink-0 self-center md:w-48 overflow-hidden rounded-sm">
-                                <video src="images/web/sequential.mp4" poster="images/web/sequential.jpg" width="400" height="450" autoplay loop muted playsinline preload="metadata" aria-label="Paper result clip" class="block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
+                                <video src="images/web/sequential.mp4" poster="images/web/sequential.jpg" width="400" height="450" loop muted playsinline preload="none" data-autoplay aria-label="Paper result clip" class="paper-clip block w-auto h-auto max-w-full max-h-56 md:w-full md:max-h-none"></video>
                             </div>
                             <div class="flex-1">
                                 <h3 class="paper-title text-[1.2rem] font-medium tracking-[-0.01em] text-ink mb-2 leading-tight">
@@ -535,7 +363,7 @@
 
                         <!-- Item 2 -->
                         <div class="relative pl-8">
-                            <span class="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-[#d6d4cc]"></span>
+                            <span class="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-dot"></span>
                             <h3 class="text-[1.15rem] font-medium text-ink">Research Scientist Intern</h3>
                             <p class="label mt-1 mb-1.5">Meta Reality Labs Research, Pittsburgh, US • 2022/09 - 2023/03</p>
                             <p class="text-[1rem] text-ink-soft">Worked on garment registration and relighting from the Lightstage capture.</p>
@@ -543,7 +371,7 @@
 
                         <!-- Item 3 -->
                         <div class="relative pl-8">
-                            <span class="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-[#d6d4cc]"></span>
+                            <span class="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-dot"></span>
                             <h3 class="text-[1.15rem] font-medium text-ink">Research Assistant</h3>
                             <p class="label mt-1 mb-1.5">New York University, New York, US • 2018/07 - 2018/10</p>
                             <p class="text-[1rem] text-ink-soft">Worked on learning 2D image and 3D point cloud registration.</p>
@@ -599,42 +427,121 @@
                                 outdoor
                             </button>
                             
-                            <div id="hike-popover" class="hidden absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-max max-w-[calc(100vw-24px)] bg-white rounded-sm shadow-[0_14px_36px_rgba(20,20,15,.12)] border border-rule p-4 transform transition-all duration-200 text-left font-normal cursor-auto">
-                                <div class="pop-arrow absolute top-full left-1/2 -translate-x-1/2 border-[8px] border-transparent border-t-white"></div>
-                                <div class="pop-arrow absolute top-full left-1/2 -translate-x-1/2 border-[9px] border-transparent border-t-[#e7e7e1] -z-10 mt-[1px]"></div>
+                            <div id="hike-popover" class="hidden absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-max max-w-[calc(100vw-24px)] bg-surface rounded-sm pop-shadow border border-rule p-4 transform transition-all duration-200 text-left font-normal cursor-auto">
+                                <div class="pop-arrow absolute top-full left-1/2 -translate-x-1/2 border-[8px] border-transparent border-t-surface"></div>
+                                <div class="pop-arrow absolute top-full left-1/2 -translate-x-1/2 border-[9px] border-transparent border-t-rule -z-10 mt-[1px]"></div>
 
+                                <div class="grid gap-4 sm:grid-cols-2 sm:gap-7">
+                                <div>
                                 <h3 class="label mb-3 flex items-center gap-2">
                                     <i class="fas fa-mountain hike-mark"></i> My Top-5 Hikes
                                 </h3>
                                 <ul class="space-y-3">
                                     <li>
-                                        <a href="https://www.komoot.com/tour/2613176026?ref=itd&amp;share_token=a5JdrZwKXMWYE4iFalV77EHb34sTe8MOrZdtL3tyxOfurMuhF5&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-[#4f7d24] focus-visible:text-[#4f7d24] transition-colors">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-[#d6d4cc] group-hover/link:bg-[#6aa127] group-focus-visible/link:bg-[#6aa127] transition-colors mt-2 shrink-0"></span>
-                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-[#4f7d24] group-focus-visible/link:text-[#4f7d24]">Tre Cime di Lavaredo</span> — Auronzo di Cadore, IT</span>
+                                        <a href="https://www.komoot.com/tour/2613176026?ref=itd&amp;share_token=a5JdrZwKXMWYE4iFalV77EHb34sTe8MOrZdtL3tyxOfurMuhF5&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-trail focus-visible:text-trail transition-colors">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-dot group-hover/link:bg-trail-bright group-focus-visible/link:bg-trail-bright transition-colors mt-2 shrink-0"></span>
+                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-trail group-focus-visible/link:text-trail">Tre Cime di Lavaredo</span> — Auronzo di Cadore, IT</span>
                                         </a>
                                     </li>
                                     <li>
-                                        <a href="https://www.komoot.com/tour/2660114199?ref=itd&amp;share_token=aPs0ueJIfr6DBPUhcSTjGZ3ZOiWN8KU8ytYJkwx3sdB4KtPk6K&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-[#4f7d24] focus-visible:text-[#4f7d24] transition-colors">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-[#d6d4cc] group-hover/link:bg-[#6aa127] group-focus-visible/link:bg-[#6aa127] transition-colors mt-2 shrink-0"></span>
-                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-[#4f7d24] group-focus-visible/link:text-[#4f7d24]">Oeschinensee</span> — Bern, CH</span>
+                                        <a href="https://www.komoot.com/tour/2660114199?ref=itd&amp;share_token=aPs0ueJIfr6DBPUhcSTjGZ3ZOiWN8KU8ytYJkwx3sdB4KtPk6K&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-trail focus-visible:text-trail transition-colors">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-dot group-hover/link:bg-trail-bright group-focus-visible/link:bg-trail-bright transition-colors mt-2 shrink-0"></span>
+                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-trail group-focus-visible/link:text-trail">Oeschinensee</span> — Bern, CH</span>
                                         </a>
                                     </li>
                                     <li>
-                                        <a href="https://www.komoot.com/tour/2655126654?ref=itd&amp;share_token=aWPTPbugjb47iFZ3rAeEzeunQaJ6QI1lpk48SvXViDlY5adZ01&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-[#4f7d24] focus-visible:text-[#4f7d24] transition-colors">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-[#d6d4cc] group-hover/link:bg-[#6aa127] group-focus-visible/link:bg-[#6aa127] transition-colors mt-2 shrink-0"></span>
-                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-[#4f7d24] group-focus-visible/link:text-[#4f7d24]">Morteratsch Glacier</span> — Pontresina, CH</span>
+                                        <a href="https://www.komoot.com/tour/2655126654?ref=itd&amp;share_token=aWPTPbugjb47iFZ3rAeEzeunQaJ6QI1lpk48SvXViDlY5adZ01&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-trail focus-visible:text-trail transition-colors">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-dot group-hover/link:bg-trail-bright group-focus-visible/link:bg-trail-bright transition-colors mt-2 shrink-0"></span>
+                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-trail group-focus-visible/link:text-trail">Morteratsch Glacier</span> — Pontresina, CH</span>
                                         </a>
                                     </li>
                                     <li>
-                                        <a href="https://www.komoot.com/tour/1860429936?ref=itd&amp;share_token=al2N4LCXtrWSlPwlmxnSjWrhqhwM8sKlLtHt1oqELj0Tt2qAUF&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-[#4f7d24] focus-visible:text-[#4f7d24] transition-colors">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-[#d6d4cc] group-hover/link:bg-[#6aa127] group-focus-visible/link:bg-[#6aa127] transition-colors mt-2 shrink-0"></span>
-                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-[#4f7d24] group-focus-visible/link:text-[#4f7d24]">Seiser Alm</span> — Kastelruth - Castelrotto, IT</span>
+                                        <a href="https://www.komoot.com/tour/1860429936?ref=itd&amp;share_token=al2N4LCXtrWSlPwlmxnSjWrhqhwM8sKlLtHt1oqELj0Tt2qAUF&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-trail focus-visible:text-trail transition-colors">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-dot group-hover/link:bg-trail-bright group-focus-visible/link:bg-trail-bright transition-colors mt-2 shrink-0"></span>
+                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-trail group-focus-visible/link:text-trail">Seiser Alm</span> — Kastelruth - Castelrotto, IT</span>
                                         </a>
                                     </li>
                                     <li>
-                                        <a href="https://www.komoot.com/tour/1808857613?ref=itd&amp;share_token=av9bexat24Ab011ViYPJw2mGDd1jdS3EmftCggcPPE70FEa6wp&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-[#4f7d24] focus-visible:text-[#4f7d24] transition-colors">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-[#d6d4cc] group-hover/link:bg-[#6aa127] group-focus-visible/link:bg-[#6aa127] transition-colors mt-2 shrink-0"></span>
-                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-[#4f7d24] group-focus-visible/link:text-[#4f7d24]">Olpererhutte</span> — Finkenberg, AT</span>
+                                        <a href="https://www.komoot.com/tour/1808857613?ref=itd&amp;share_token=av9bexat24Ab011ViYPJw2mGDd1jdS3EmftCggcPPE70FEa6wp&amp;ref=its" target="_blank" rel="noopener noreferrer" class="group/link flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-trail focus-visible:text-trail transition-colors">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-dot group-hover/link:bg-trail-bright group-focus-visible/link:bg-trail-bright transition-colors mt-2 shrink-0"></span>
+                                            <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/link:text-trail group-focus-visible/link:text-trail">Olpererhutte</span> — Finkenberg, AT</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                                </div>
+                                <div class="border-t border-rule pt-4 sm:border-0 sm:pt-0">
+                                    <h3 class="label mb-3 flex items-center gap-2">
+                                        <i class="fas fa-person-skiing ski-mark"></i> My Top-5 Ski Resorts
+                                    </h3>
+                                    <ul class="space-y-3">
+                                        <li>
+                                            <a href="https://www.soelden.com/en/activities/winter/skiing-snowboarding/ski-area-information" target="_blank" rel="noopener noreferrer" class="group/ski flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-slopes focus-visible:text-slopes transition-colors">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-dot group-hover/ski:bg-slopes-bright group-focus-visible/ski:bg-slopes-bright transition-colors mt-2 shrink-0"></span>
+                                                <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/ski:text-slopes group-focus-visible/ski:text-slopes">Sölden</span> — Ötztal, AT</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="https://pitztaler-gletscher.at/en/winter/one-ski-area" target="_blank" rel="noopener noreferrer" class="group/ski flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-slopes focus-visible:text-slopes transition-colors">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-dot group-hover/ski:bg-slopes-bright group-focus-visible/ski:bg-slopes-bright transition-colors mt-2 shrink-0"></span>
+                                                <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/ski:text-slopes group-focus-visible/ski:text-slopes">Pitztal Glacier</span> — Pitztal, AT</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="https://arosalenzerheide.swiss/en/" target="_blank" rel="noopener noreferrer" class="group/ski flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-slopes focus-visible:text-slopes transition-colors">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-dot group-hover/ski:bg-slopes-bright group-focus-visible/ski:bg-slopes-bright transition-colors mt-2 shrink-0"></span>
+                                                <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/ski:text-slopes group-focus-visible/ski:text-slopes">Arosa Lenzerheide</span> — Graubünden, CH</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="https://www.andermatt-sedrun-disentis.ch/" target="_blank" rel="noopener noreferrer" class="group/ski flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-slopes focus-visible:text-slopes transition-colors">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-dot group-hover/ski:bg-slopes-bright group-focus-visible/ski:bg-slopes-bright transition-colors mt-2 shrink-0"></span>
+                                                <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/ski:text-slopes group-focus-visible/ski:text-slopes">Andermatt</span> — Uri, CH</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="https://pitztal.com/en/winter/ski-resorts-tyrol/hochzeiger" target="_blank" rel="noopener noreferrer" class="group/ski flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem] text-ink-soft hover:text-slopes focus-visible:text-slopes transition-colors">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-dot group-hover/ski:bg-slopes-bright group-focus-visible/ski:bg-slopes-bright transition-colors mt-2 shrink-0"></span>
+                                                <span class="leading-snug"><span class="font-medium text-ink transition-colors group-hover/ski:text-slopes group-focus-visible/ski:text-slopes">Hochzeiger</span> — Jerzens, AT</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                                </div>
+                            </div>
+                        </div>. I also like playing
+                        <div class="relative inline-block z-20">
+                            <button type="button" onclick="toggleLolPopup(event)" class="trigger lol-trigger relative inline-block">League of Legends</button>
+                            <div id="lol-popover" class="hidden absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-max max-w-[calc(100vw-24px)] rounded-sm border border-[#c89b3c] p-4 transform transition-all duration-200 text-left font-normal cursor-auto">
+                                <div class="pop-arrow absolute top-full left-1/2 -translate-x-1/2 border-[8px] border-transparent border-t-[#0a1428]"></div>
+                                <div class="pop-arrow absolute top-full left-1/2 -translate-x-1/2 border-[9px] border-transparent border-t-[#c89b3c] -z-10 mt-[1px]"></div>
+                                <h3 class="label lol-label mb-2.5 flex items-center gap-2">
+                                    <i class="fas fa-shield-halved league-mark"></i> League of Legends (Mobile)
+                                </h3>
+                                <p class="lol-note max-w-[17.5rem] mb-4 text-[0.9rem] sm:text-[0.95rem] leading-snug italic">I had the privilege to team up with multiple renowned researchers from different chapters of my research career.</p>
+                                <h4 class="label lol-label mb-3">Favourite champions</h4>
+                                <ul class="lol-list space-y-3">
+                                    <li>
+                                        <a href="https://www.leagueoflegends.com/en-us/champions/viego/" target="_blank" rel="noopener noreferrer" data-token-shape="ring" data-token-icon="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/passive/Viego_Passive.png" class="lol-champ flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem]">
+                                            <span class="lol-slot"><span class="lol-dot w-1.5 h-1.5 rounded-full"></span></span>
+                                            <span class="leading-snug"><span class="lol-name font-medium">Viego</span> — the Ruined King</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="https://www.leagueoflegends.com/en-us/champions/irelia/" target="_blank" rel="noopener noreferrer" data-token-shape="diamond" data-token-icon="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/IreliaQ.png" class="lol-champ flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem]">
+                                            <span class="lol-slot"><span class="lol-dot w-1.5 h-1.5 rounded-full"></span></span>
+                                            <span class="leading-snug"><span class="lol-name font-medium">Irelia</span> — the Blade Dancer</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="https://www.leagueoflegends.com/en-us/champions/camille/" target="_blank" rel="noopener noreferrer" data-token-shape="triangle" data-token-icon="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/CamilleR.png" class="lol-champ flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem]">
+                                            <span class="lol-slot"><span class="lol-dot w-1.5 h-1.5 rounded-full"></span></span>
+                                            <span class="leading-snug"><span class="lol-name font-medium">Camille</span> — the Steel Shadow</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="https://www.leagueoflegends.com/en-us/champions/zed/" target="_blank" rel="noopener noreferrer" data-token-shape="square" data-token-icon="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/ZedW.png" class="lol-champ flex items-start gap-2 whitespace-nowrap text-[0.88rem] sm:text-[0.95rem]">
+                                            <span class="lol-slot"><span class="lol-dot w-1.5 h-1.5 rounded-full"></span></span>
+                                            <span class="leading-snug"><span class="lol-name font-medium">Zed</span> — the Master of Shadows</span>
                                         </a>
                                     </li>
                                 </ul>
@@ -644,61 +551,61 @@
 
                     <div class="relative group">
                         
-                        <button type="button" onclick="scrollGallery(-1)" class="absolute left-0 top-[128px] -translate-y-1/2 z-10 p-3 bg-white/95 rounded-full hover:bg-white transition-all opacity-0 group-hover:opacity-100 -ml-5 focus:opacity-100 border border-rule hover:border-ink" aria-label="Scroll gallery left">
+                        <button type="button" onclick="scrollGallery(-1)" class="absolute left-0 top-[128px] -translate-y-1/2 z-10 p-3 bg-surface/95 rounded-full hover:bg-surface transition-all opacity-0 group-hover:opacity-100 -ml-5 focus:opacity-100 border border-rule hover:border-ink" aria-label="Scroll gallery left">
                             <i class="fas fa-chevron-left text-ink"></i>
                         </button>
                         
-                        <button type="button" onclick="scrollGallery(1)" class="absolute right-0 top-[128px] -translate-y-1/2 z-10 p-3 bg-white/95 rounded-full hover:bg-white transition-all opacity-0 group-hover:opacity-100 -mr-5 focus:opacity-100 border border-rule hover:border-ink" aria-label="Scroll gallery right">
+                        <button type="button" onclick="scrollGallery(1)" class="absolute right-0 top-[128px] -translate-y-1/2 z-10 p-3 bg-surface/95 rounded-full hover:bg-surface transition-all opacity-0 group-hover:opacity-100 -mr-5 focus:opacity-100 border border-rule hover:border-ink" aria-label="Scroll gallery right">
                             <i class="fas fa-chevron-right text-ink"></i>
                         </button>
                         
                         <div id="gallery-container" class="flex items-start gap-4 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-4">
                             
                             <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/st-moritz.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
-                                    <img src="images/web/st-moritz.jpg" width="1333" height="2000" loading="lazy" decoding="async" alt="St. Moritz" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-well">
+                                    <img src="images/web/small/st-moritz.jpg" width="1333" height="2000" loading="lazy" decoding="async" alt="St. Moritz" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
                                 </div>
                                 <p class="label mt-2.5 text-center w-0 min-w-full">St. Moritz, Switzerland</p>
                             </div>
                             
                             <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/zermatt.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
-                                    <img src="images/web/zermatt.jpg" width="2000" height="1125" loading="lazy" decoding="async" alt="Zermatt" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-well">
+                                    <img src="images/web/small/zermatt.jpg" width="2000" height="1125" loading="lazy" decoding="async" alt="Zermatt" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
                                 </div>
                                 <p class="label mt-2.5 text-center w-0 min-w-full">Zermatt, Switzerland</p>
                             </div>
 
                             <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/cologne.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
-                                    <img src="images/web/cologne.jpg" width="2000" height="1125" loading="lazy" decoding="async" alt="Cologne" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-well">
+                                    <img src="images/web/small/cologne.jpg" width="2000" height="1125" loading="lazy" decoding="async" alt="Cologne" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
                                 </div>
                                 <p class="label mt-2.5 text-center w-0 min-w-full">Cologne, Germany</p>
                             </div>
 
                             <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/deutsche-bahn.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
-                                    <img src="images/web/deutsche-bahn.jpg" width="1333" height="2000" loading="lazy" decoding="async" alt="DB" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-well">
+                                    <img src="images/web/small/deutsche-bahn.jpg" width="1333" height="2000" loading="lazy" decoding="async" alt="DB" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
                                 </div>
                                 <p class="label mt-2.5 text-center w-0 min-w-full">Deutsche Bahn, Germany</p>
                             </div>
 
                             <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/tre-cime.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
-                                    <img src="images/web/tre-cime.jpg" width="2000" height="1125" loading="lazy" decoding="async" alt="Dolomite" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-well">
+                                    <img src="images/web/small/tre-cime.jpg" width="2000" height="1125" loading="lazy" decoding="async" alt="Dolomite" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
                                 </div>
                                 <p class="label mt-2.5 text-center w-0 min-w-full">Tre Cime, Italy</p>
                             </div>
 
                             <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/venice.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
-                                    <img src="images/web/venice.jpg" width="2000" height="1333" loading="lazy" decoding="async" alt="Venice" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-well">
+                                    <img src="images/web/small/venice.jpg" width="2000" height="1333" loading="lazy" decoding="async" alt="Venice" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover:opacity-90">
                                 </div>
                                 <p class="label mt-2.5 text-center w-0 min-w-full">Venice, Italy</p>
                             </div>
 
                             <div class="flex-shrink-0 snap-start group/item cursor-pointer" onclick="openModal('images/web/xiamen.jpg')">
-                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-[#f3f2ee]">
-                                    <img src="images/web/xiamen.jpg" width="2000" height="1333" loading="lazy" decoding="async" alt="Xiamen" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
+                                <div class="h-64 w-fit flex items-center justify-center overflow-hidden bg-well">
+                                    <img src="images/web/small/xiamen.jpg" width="2000" height="1333" loading="lazy" decoding="async" alt="Xiamen" class="h-full w-auto max-w-none object-contain transition duration-500 group-hover/item:opacity-90">
                                 </div>
                                 <p class="label mt-2.5 text-center w-0 min-w-full">Xiamen, China</p>
                             </div>
@@ -720,7 +627,7 @@
 
     <!-- Photography optics: shown only when its Gallery trigger is opened. -->
     <div id="photography-popover" class="photography-popover" role="dialog" aria-label="Interactive photography optics" aria-describedby="photography-help" tabindex="-1" hidden>
-        <span id="photography-help" class="sr-only">Move across the sketch or use arrow keys: left and right change focus, up and down change aperture. Tap on touch screens. The numbers follow the animation using an illustrative thin-lens model. Press Escape to close.</span>
+        <span id="photography-help" class="sr-only">Move across the sketch or use arrow keys: left and right change focus, up and down change aperture. Tap on touch screens. The focal length slider zooms from 24 to 200 mm, and the viewfinder shows the resulting photograph. The numbers follow the animation using an illustrative thin-lens model. Press Escape to close.</span>
         <button type="button" id="photography-close" class="photography-close" aria-label="Close photography sketch">&times;</button>
         <!-- Horizontal flower study; one proportionally scaled scene on every screen. -->
         <div id="ambient-light" aria-hidden="true">
@@ -821,6 +728,27 @@
             </svg>
         </div>
         <div id="photography-dof" class="photography-dof">
+            <div class="dof-top">
+            <!-- What this camera would photograph, with its depth of field (drawn by optics-3d.js). -->
+            <figure class="dof-viewfinder">
+                <canvas id="dof-viewfinder" width="360" height="240" role="img" aria-label="Simulated photograph of a flower in a garden, blurred by the current depth of field"></canvas>
+                <figcaption class="dof-viewfinder-label">Viewfinder</figcaption>
+            </figure>
+            <div class="dof-zoom">
+                <label class="dof-zoom-label" for="dof-focal">Focal length</label>
+                <div class="dof-zoom-control">
+                    <input type="range" id="dof-focal" class="dof-zoom-range" min="0" max="100" step="1" value="35" aria-valuetext="50 mm">
+                    <div id="dof-focal-ticks" class="dof-zoom-ticks" aria-hidden="true">
+                    <span data-focal="24" style="--at: 0.0000">24</span>
+                    <span data-focal="35" style="--at: 0.1779">35</span>
+                    <span data-focal="50" style="--at: 0.3462">50</span>
+                    <span data-focal="85" style="--at: 0.5964">85</span>
+                    <span data-focal="135" style="--at: 0.8146">135</span>
+                    <span data-focal="200" style="--at: 1.0000">200</span>
+                    </div>
+                </div>
+            </div>
+            </div>
             <div class="dof-equation" title="Thin-lens approximation; all distances use the same unit in the equation. For q ≥ 1, the far limit is infinity.">
                 <math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="D is approximately 2 s q divided by 1 minus q squared">
                     <mi mathvariant="normal">𝒟</mi><mo>≈</mo>
@@ -832,7 +760,7 @@
                 </math>
             </div>
             <div class="dof-settings" aria-label="Live camera readout">
-                <span title="Focal length"><i>f</i> = 50 mm</span>
+                <span title="Focal length"><i>f</i> = <output id="dof-focal-value" for="dof-focal" aria-label="Focal length in millimetres" aria-live="off">50</output> mm</span>
                 <span title="F-number"><i>N</i> = <output id="dof-aperture" aria-label="F-number" aria-live="off">2.80</output></span>
                 <span title="Focus distance"><i>s</i> = <output id="dof-distance" aria-label="Focus distance in metres" aria-live="off">2.00</output> m</span>
                 <span title="Acceptable circle of confusion"><i>c</i> = 0.03 mm</span>
@@ -864,6 +792,22 @@
     <script>
         // The profile photo is picked right where it appears (see the profile card above).
         
+        // --- Paper clips: download and play only while on screen; still frames for reduced motion ---
+        (function () {
+            const clips = [...document.querySelectorAll('video[data-autoplay]')];
+            const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const play = video => { if (!still.matches) { video.preload = 'auto'; video.play().catch(() => {}); } };
+            if (!('IntersectionObserver' in window)) { clips.forEach(play); return; }
+            const watcher = new IntersectionObserver(entries => {
+                for (const entry of entries) {
+                    if (entry.isIntersecting) play(entry.target); else entry.target.pause();
+                }
+            }, { rootMargin: '200px 0px' });
+            const watch = () => clips.forEach(video => { video.pause(); watcher.unobserve(video); watcher.observe(video); });
+            watch();
+            still.addEventListener('change', watch);
+        })();
+
         // --- Gallery Scroll Logic ---
         const galleryContainer = document.getElementById('gallery-container');
         function scrollGallery(direction) {
@@ -937,14 +881,19 @@
             if (popover) popover.classList.toggle('hidden');
         }
 
-        function toggleHikePopup(e) {
+        const MISC_POPOVERS = ['hike-popover', 'lol-popover'];
+
+        function toggleMiscPopover(e, id) {
             var event = e || window.event;
             if (event) event.stopPropagation();
-            
-            const popover = document.getElementById('hike-popover');
+            MISC_POPOVERS.forEach(other => {
+                const el = other !== id && document.getElementById(other);
+                if (el) el.classList.add('hidden');
+            });
+            const popover = document.getElementById(id);
             if (!popover) return;
             popover.classList.toggle('hidden');
-            // Keep the lists on screen when "outdoor" sits near a screen edge; the arrow keeps pointing at it.
+            // Keep the popup on screen when its trigger sits near a screen edge; the arrow keeps pointing at it.
             const arrows = popover.querySelectorAll(':scope > .pop-arrow');
             popover.style.marginLeft = '';
             popover.removeAttribute('data-below');
@@ -958,6 +907,9 @@
                 arrows.forEach(arrow => { arrow.style.marginLeft = -dx + 'px'; });
             }
         }
+
+        function toggleHikePopup(e) { toggleMiscPopover(e, 'hike-popover'); }
+        function toggleLolPopup(e) { toggleMiscPopover(e, 'lol-popover'); }
 
         // Optional: Close the popover if clicking anywhere else on the screen
         document.addEventListener('click', function(event) {
@@ -984,6 +936,14 @@
             if (hikePopover && !hikePopover.classList.contains('hidden')) {
                 if (!event.target.closest('#hike-popover')) {
                     hikePopover.classList.add('hidden');
+                }
+            }
+
+            // 4. Check League of Legends Popover
+            const lolPopover = document.getElementById('lol-popover');
+            if (lolPopover && !lolPopover.classList.contains('hidden')) {
+                if (!event.target.closest('#lol-popover')) {
+                    lolPopover.classList.add('hidden');
                 }
             }
         });

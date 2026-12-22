@@ -38,9 +38,12 @@ function harness({ width = 1280, height = 720, reduced = false, mouse = true, mi
     nodes.set('ambient-light',{getBoundingClientRect:()=>({
         ...bounds,right:bounds.left+bounds.width,bottom:bounds.top+bounds.height
     })});
-    for (const id of ['dof-aperture','dof-distance','dof-total','dof-limits']) {
+    for (const id of ['dof-aperture','dof-distance','dof-total','dof-limits','dof-focal-value']) {
         nodes.set(id,{...node(),textContent:''});
     }
+    const fill = {};
+    nodes.set('dof-focal',{...node(),value:'35',addEventListener:on('focal'),
+        style:{setProperty:(name,value)=>{fill[name]=value;}},fill});
     const reducedMotion = { matches: reduced, addEventListener: on('reduced') };
     const mouseAvailable = { matches: mouse, addEventListener: on('mouse') };
     const document = {
@@ -114,19 +117,29 @@ function readoutMetres(scene) {
 }
 function verifyReadout(scene) {
     const opening=-Number(scene.attr('stop','d').match(/ V([-\d.]+)/)[1]);
-    const fNumber=2.8*32/opening;
+    const focalMm=Number(scene.nodes.get('dof-focal-value').textContent);
+    const fNumber=2.8*32*Math.sqrt(focalMm/50)/opening;
     const focusM=.05+1.95*408/(scene.position('focus')[0]-744);
-    const estimate=require('./depth-of-field.js').calculate({focalMm:50,fNumber,focusM,cocMm:.03});
+    const estimate=require('./depth-of-field.js').calculate({focalMm,fNumber,focusM,cocMm:.03});
     assert.ok(Math.abs(Number(scene.nodes.get('dof-aperture').textContent)-fNumber)<.008,
         'F-number follows the drawn stop, including intermediate animation frames');
     assert.ok(Math.abs(Number(scene.nodes.get('dof-distance').textContent)-focusM)<.006,
         'Distance follows the drawn focus plane');
+    if (estimate.farM===Infinity) {
+        // Focused beyond the hyperfocal distance (reachable with a wide lens): everything to infinity is sharp.
+        assert.equal(scene.nodes.get('dof-total').textContent,'∞');
+        const limits=scene.nodes.get('dof-limits').textContent.match(/\[([\d.]+), ∞\] m/);
+        assert.ok(limits);
+        assert.ok(Math.abs(Number(limits[1])-estimate.nearM)<.001);
+        return;
+    }
     assert.ok(Math.abs(readoutMetres(scene)/estimate.dofM-1)<.002,
         'Displayed estimate is calculated from the current pose, not the pointer target');
     const limits=scene.nodes.get('dof-limits').textContent.match(/\[([\d.]+), ([\d.]+)\] m/);
     assert.ok(limits);
     assert.ok(Math.abs(Number(limits[1])-estimate.nearM)<.001);
-    assert.ok(Math.abs(Number(limits[2])-estimate.farM)<.001);
+    // Near the hyperfocal distance the far limit grows steeply, so compare it relatively there.
+    assert.ok(Math.abs(Number(limits[2])-estimate.farM)<Math.max(.001,estimate.farM*.002));
 }
 const scene = harness();
 assert.equal(scene.frames.size,0);
@@ -253,12 +266,12 @@ for (const [width,height] of [[240,240],[320,568],[390,844],[844,390],[768,1024]
 }
 assert.match(css,/pointer-events: none/);
 assert.match(css,/#ambient-light\s*\{\s*position: relative;/);
-assert.match(css,/aspect-ratio: 1280 \/ 416;/,'The compact viewport matches the cropped drawing');
+assert.match(css,/aspect-ratio: 1280 \/ 500;/,'The viewport leaves room for the 3D bench; the SVG fallback is centred in it');
 assert.match(css,/\.dof-equation \{ display: flex; justify-content: center; align-items: center; gap: 24px;/,
     'Both equations stay side by side as one centered group');
 assert.match(html,/id="focus-optics"[^>]*viewBox="0 144 1280 416"/,'The initial viewBox matches the runtime crop');
 assert.match(css,/\.photography-popover\s*\{\s*position: fixed;/);
-assert.match(css,/width: min\(320px, calc\(100vw - 24px\)\)/);
+assert.match(css,/width: min\(440px, calc\(100vw - 24px\)\)/);
 assert.match(css,/\.photography-popover\[hidden\] \{ display: none; \}/);
 assert.ok(!css.includes('#about'), 'Biography no longer has optics-related styling');
 const aboutMarkup=html.slice(html.indexOf('<section id="about"'),html.indexOf('</section>',html.indexOf('<section id="about"')));
@@ -352,9 +365,72 @@ const beforeReadoutHover=popup.attr('focus','transform');
 popup.fire('panel:pointermove',popup.event(200,200,{pointerType:'mouse',target:{closest:()=>({})}}));
 assert.equal(popup.frames.size,0,'Reading values or the credit does not refocus the sketch');
 assert.equal(popup.attr('focus','transform'),beforeReadoutHover);
+// Focal length slider: logarithmic 24–200 mm, snapping to the usual primes.
+const zoomScene=harness();
+const slider=zoomScene.nodes.get('dof-focal');
+const setFocal=value=>{ slider.value=String(value); zoomScene.fire('focal:input'); };
+assert.equal(slider.value,'35','The slider starts at 50 mm');
+assert.equal(slider.attrs['aria-valuetext'],'50 mm');
+assert.equal(zoomScene.nodes.get('dof-focal-value').textContent,'50');
+for (const [value,mm] of [[0,24],[17,35],[35,50],[60,85],[81,135],[100,200],[45,62]]) {
+    setFocal(value); zoomScene.settle();
+    assert.equal(zoomScene.nodes.get('dof-focal-value').textContent,String(mm),`Slider position ${value} reads ${mm} mm`);
+    assert.equal(slider.attrs['aria-valuetext'],mm+' mm');
+    verifyRays(zoomScene);
+}
+const poseAt=value=>{ setFocal(value); zoomScene.settle(); return {
+    dof:readoutMetres(zoomScene), stop:zoomScene.attr('stop','d'), image:Number(zoomScene.attr('film-image','transform').match(/scale\(-([\d.]+)\)/)[1]),
+    lens2:zoomScene.position('lens-2')[0], lens5:zoomScene.position('lens-5')[0], blur:Number(zoomScene.attr('image-blur','stdDeviation')),
+    aperture:zoomScene.nodes.get('dof-aperture').textContent, distance:zoomScene.nodes.get('dof-distance').textContent }; };
+zoomScene.move(900,300); zoomScene.settle();
+const wide=poseAt(0), normal=poseAt(35), tele=poseAt(100);
+assert.ok(wide.dof>normal.dof && normal.dof>tele.dof,'A longer lens gives a shallower sharp range at the same f-number and distance');
+assert.equal(wide.aperture,normal.aperture,'Zooming keeps the f-number');
+assert.equal(wide.distance,tele.distance,'Zooming keeps the focus distance');
+assert.ok(wide.image<normal.image && normal.image<tele.image,'A longer lens projects a larger, more cropped image');
+assert.ok(tele.lens2>normal.lens2 && tele.lens5<normal.lens5 && wide.lens2<normal.lens2,'The zoom groups move');
+assert.notEqual(tele.stop,normal.stop,'The drawn opening widens with focal length');
+assert.ok(tele.blur>normal.blur,'The same defocus blurs more with a longer lens');
+setFocal(35); zoomScene.settle();
+zoomScene.fire('panel:pointerleave',{pointerType:'mouse'});
+setFocal(100); zoomScene.stepFrame();
+assert.ok(Number(zoomScene.nodes.get('dof-focal-value').textContent)>50 && Number(zoomScene.nodes.get('dof-focal-value').textContent)<200,
+    'Focal length eases with the drawing');
+zoomScene.settle(); verifyRays(zoomScene);
+zoomScene.fire('panel:pointerleave',{pointerType:'mouse'});
+assert.equal(zoomScene.nodes.get('dof-focal-value').textContent,'200','Leaving the sketch keeps the chosen focal length');
+zoomScene.fire('close:click'); zoomScene.fire('trigger:click');
+assert.equal(zoomScene.nodes.get('dof-focal-value').textContent,'200','Reopening keeps the chosen focal length');
+let reachedInfinity=false;
+for (const value of [0,100]) {
+    setFocal(value);
+    for (const [x,y] of [[0,0],[0,720],[1280,0],[1280,720],[640,360]]) {
+        zoomScene.move(x,y); zoomScene.settle(); verifyRays(zoomScene);
+        const focus=zoomScene.position('focus');
+        assert.ok(focus[1]>360 && focus[1]+128*.65<560,'The focus plane stays inside the crop at every focal length');
+        const opening=-Number(zoomScene.attr('stop','d').match(/ V([-\d.]+)/)[1]);
+        assert.ok(opening*1.15<=128 && opening*1.05<=128*.82,'Rays stay within the drawn lens elements');
+        reachedInfinity ||= zoomScene.nodes.get('dof-total').textContent==='∞';
+    }
+}
+assert.ok(reachedInfinity,'At 24 mm, stopped down and focused far, the sharp range reaches infinity');
+const stillZoom=harness({reduced:true});
+stillZoom.nodes.get('dof-focal').value='100'; stillZoom.fire('focal:input');
+assert.equal(stillZoom.frames.size,0,'Reduced motion zooms without animation');
+assert.equal(stillZoom.nodes.get('dof-focal-value').textContent,'200');
+verifyRays(stillZoom);
+
 const readoutMarkup=html.slice(html.indexOf('<div id="photography-dof"'),html.indexOf('<!-- Travel globe:'));
-assert.ok(!/<input|<h3|class="dof-note"|Depth of field|Formula reference/.test(readoutMarkup),
-    'No form fields, heading or explanatory paragraphs remain');
+assert.ok(!/<h3|class="dof-note"|Depth of field|Formula reference/.test(readoutMarkup),
+    'No heading or explanatory paragraphs remain');
+assert.equal((readoutMarkup.match(/<input/g)||[]).length,1,'The focal length slider is the only control');
+assert.match(readoutMarkup,/<label class="dof-zoom-label" for="dof-focal">Focal length<\/label>/);
+assert.match(readoutMarkup,/<input type="range" id="dof-focal"[^>]*min="0" max="100" step="1" value="35" aria-valuetext="50 mm">/);
+assert.deepEqual([...readoutMarkup.matchAll(/data-focal="(\d+)"/g)].map(m=>Number(m[1])),[24,35,50,85,135,200]);
+for (const m of readoutMarkup.matchAll(/data-focal="(\d+)" style="--at: ([\d.]+)"/g)) {
+    assert.ok(Math.abs(Number(m[2])-Math.log(m[1]/24)/Math.log(200/24))<1e-4,'Tick marks sit at their logarithmic slider positions');
+}
+assert.match(readoutMarkup,/<output id="dof-focal-value" for="dof-focal"[^>]*>50<\/output> mm/);
 assert.match(readoutMarkup,/<mi mathvariant="normal">𝒟<\/mi>/,'Explicit mathematical script D renders across MathML implementations');
 assert.match(readoutMarkup,/<mfrac>/,'Fractions are typeset rather than plain slash text');
 assert.match(readoutMarkup,/href="https:\/\/www.youtube.com\/@marclevoy"[^>]*>Marc Levoy’s Digital Photography course<\/a>/);
@@ -374,7 +450,16 @@ assert.match(css,/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.optics-phot
 assert.ok(!html.includes('optics-iris-leader') && !html.includes('optics-iris-blades'), 'No detached front-facing iris');
 assert.match(html,/id="optics-object-drawing" href="#optics-subject-shape"/);
 assert.match(html,/id="optics-film-image"[^>]*href="#optics-subject-shape"/);
-assert.match(html,/\.glass-panel\s*\{\s*background-color: rgba\(255, 255, 255, \.5\);/);
+const siteCss = fs.readFileSync(path.join(__dirname, '../site.src.css'), 'utf8');
+assert.match(siteCss,/\.glass-panel\s*\{\s*background-color: var\(--glass\);/);
+assert.match(siteCss,/--glass: rgba\(255, 255, 255, \.5\);/,'Light mode keeps the translucent white glass');
+// The 3D bench and viewfinder: drawn by optics-3d.js after the controller, SVG kept as the fallback.
+assert.ok(html.indexOf('assets/ambient-light/optics-3d.js') > html.indexOf('assets/ambient-light/ambient-light.js'));
+assert.match(html,/<canvas id="dof-viewfinder" width="360" height="240" role="img" aria-label="[^"]+"><\/canvas>/);
+assert.match(css,/#ambient-light\.is-3d > svg \{ visibility: hidden; \}/);
+assert.match(css,/\.dof-viewfinder \{ display: none;/,'Without 3D there is no empty viewfinder');
+assert.match(css,/prefers-color-scheme: dark/,'The popup follows dark mode');
+assert.match(source,/window\.PhotographyOptics3D\.draw\(optics\.pose\)/,'Every pose reaches the 3D drawing');
 for (const id of ['about','publications','experience','service','gallery']) {
     assert.match(html,new RegExp('<section id="'+id+'" class="glass-panel'));
 }
@@ -387,4 +472,4 @@ for (const [rgb,a] of [[[139,134,120],.76],[[122,139,149],.7],[[184,146,90],.66]
 bg=composite(bg,[95,116,128],.9);
 bg=composite(bg,[255,255,255],.7);
 assert.ok((lum(bg)+.05)/(lum([85,85,78])+.05)>4.5);
-console.log('Passed: compact Gallery photography popup, synchronized read-only numbers and intermediate frames, MathML and course credit, clean Biography, popup controls, mobile bounds, idle behavior, proportional optics, photon paths, mouse/keyboard/touch/pen controls, reduced motion and contrast.');
+console.log('Passed: Gallery photography popup with 3D bench hook and viewfinder, focal length slider (24–200 mm, snapping, zoom drawing, f-number and distance kept), synchronized numbers and intermediate frames, MathML and course credit, clean Biography, popup controls, mobile bounds, idle behavior, proportional optics, photon paths, mouse/keyboard/touch/pen controls, reduced motion and contrast.');

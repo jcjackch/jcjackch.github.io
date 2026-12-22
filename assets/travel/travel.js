@@ -26,6 +26,27 @@
         return [Math.cos(phi) * Math.sin(theta), Math.sin(phi), Math.cos(phi) * Math.cos(theta)];
     }
 
+    // A flight arc: points along the great circle from a to b (unit vectors), lifted above the
+    // surface in proportion to the distance flown, so long trips arc higher.
+    function flightArc(a, b, steps) {
+        const cos = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+        const angle = Math.acos(cos);
+        const lift = 0.025 + 0.22 * angle / Math.PI;
+        const points = [];
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            let p;
+            if (angle < 1e-6) p = a.slice();
+            else {
+                const wa = Math.sin((1 - t) * angle) / Math.sin(angle), wb = Math.sin(t * angle) / Math.sin(angle);
+                p = [0, 1, 2].map(k => a[k] * wa + b[k] * wb);
+            }
+            const r = 1.004 + lift * Math.sin(Math.PI * t);
+            points.push(p.map(v => v * r));
+        }
+        return points;
+    }
+
     // CanvasTexture stores these CSS color channels without a color-space conversion.
     function colorChannels(hex) {
         return [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16) / 255);
@@ -38,6 +59,8 @@
         { code: 'DEU', name: 'Germany', lat: 51.2, lng: 10.5 },
         { code: 'TWN', name: 'Taiwan', lat: 23.7, lng: 121 }
     ];
+    // Where the arcs start: Saarbrücken, home of the Max Planck Institute for Informatics.
+    const home = { name: 'Saarbrücken', lat: 49.24, lng: 6.99 };
     const visited = [
         { code: 'JPN', name: 'Japan', lat: 36.2, lng: 138.3 },
         { code: 'THA', name: 'Thailand', lat: 15.9, lng: 100.9 },
@@ -75,6 +98,9 @@
 
     function loadScript(path) {
         if (scripts.has(path)) return scripts.get(path);
+        // Every 3D piece of the page shares one copy of three.js (assets/three-loader.js).
+        if (path === 'vendor/three.min.js' && window.loadThree) return window.loadThree();
+        if (path === 'vendor/three.min.js' && window.THREE) return Promise.resolve();
         const promise = new Promise((resolve, reject) => {
             const script = document.createElement('script');
             script.src = new URL(path, assetBase).href;
@@ -166,12 +192,15 @@
                 varying vec3 earthNormal;
                 varying vec3 viewNormal;
                 varying vec3 viewDirection;
+                varying vec3 localView;
                 void main() {
                     mapUv = uv;
                     earthNormal = normalize(position);
                     viewNormal = normalize(normalMatrix * normal);
                     vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
                     viewDirection = normalize(-viewPosition.xyz);
+                    vec3 eye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+                    localView = normalize(eye - position);
                     gl_Position = projectionMatrix * viewPosition;
                 }`,
             fragmentShader: `
@@ -182,6 +211,7 @@
                 varying vec3 earthNormal;
                 varying vec3 viewNormal;
                 varying vec3 viewDirection;
+                varying vec3 localView;
                 void main() {
                     vec3 color = texture2D(earthMap, mapUv).rgb;
                     float solar = dot(normalize(earthNormal), sunDirection);
@@ -196,11 +226,142 @@
                     night = mix(night, color * 0.60, highlighted);
                     vec3 day = color * (0.78 + 0.22 * max(solar, 0.0));
                     float rim = pow(1.0 - max(dot(normalize(viewNormal), normalize(viewDirection)), 0.0), 3.0);
-                    vec3 atmosphere = vec3(0.30, 0.33, 0.32) * rim * (0.35 + 0.65 * daylight);
-                    gl_FragColor = vec4(mix(night, day, daylight) + atmosphere, 1.0);
+                    vec3 atmosphere = vec3(0.30, 0.36, 0.40) * rim * (0.35 + 0.65 * daylight);
+                    // Sunlight glints on the oceans (the map's ocean and graticule colours).
+                    float ocean = 1.0 - smoothstep(0.03, 0.09, min(distance(color, vec3(0.176, 0.247, 0.282)), distance(color, vec3(0.227, 0.298, 0.333))));
+                    vec3 halfway = normalize(sunDirection + normalize(localView));
+                    float glint = pow(max(dot(normalize(earthNormal), halfway), 0.0), 70.0) * ocean * daylight;
+                    gl_FragColor = vec4(mix(night, day, daylight) + atmosphere + vec3(1.0, 0.95, 0.86) * glint * 0.42, 1.0);
                 }`
         });
         group.add(new THREE.Mesh(geometry, material));
+        // Light that adds to whatever is behind it, without making the transparent canvas opaque,
+        // so glows blend into the popover's own backdrop.
+        const glow = {
+            blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+            blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+            blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+            transparent: true, depthWrite: false
+        };
+
+        // A thin atmosphere: a soft blue halo around the limb, brighter on the sunlit side.
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(1.09, 72, 48), new THREE.ShaderMaterial({
+            uniforms: { sunDirection: { value: sun } },
+            vertexShader: `
+                varying vec3 viewNormal; varying vec3 viewDirection; varying vec3 localNormal;
+                void main() {
+                    localNormal = normalize(position);
+                    viewNormal = normalize(normalMatrix * normal);
+                    vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+                    viewDirection = normalize(-viewPosition.xyz);
+                    gl_Position = projectionMatrix * viewPosition;
+                }`,
+            fragmentShader: `
+                uniform vec3 sunDirection;
+                varying vec3 viewNormal; varying vec3 viewDirection; varying vec3 localNormal;
+                void main() {
+                    // Strongest just outside the limb, fading to nothing at the halo's own edge.
+                    float d = -dot(normalize(viewNormal), normalize(viewDirection));
+                    float edge = pow(smoothstep(0.0, 0.4, d), 1.6);
+                    float lit = 0.25 + 0.75 * smoothstep(-0.35, 0.45, dot(localNormal, sunDirection));
+                    gl_FragColor = vec4(vec3(0.5, 0.68, 0.88) * edge * lit * 0.55, 0.0);
+                }`,
+            side: THREE.BackSide,
+            ...glow
+        }));
+        group.add(halo);
+
+        // Stars on a distant sphere, turning with the globe as it is dragged.
+        let seed = 9;
+        const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const starCount = 700;
+        const starPositions = new Float32Array(starCount * 3), starSeeds = new Float32Array(starCount);
+        for (let i = 0; i < starCount; i++) {
+            const z = random() * 2 - 1, a = random() * Math.PI * 2, r = 11 + random() * 4;
+            starPositions.set([Math.sqrt(1 - z * z) * Math.cos(a) * r, z * r, Math.sqrt(1 - z * z) * Math.sin(a) * r], i * 3);
+            starSeeds[i] = random();
+        }
+        const starGeometry = new THREE.BufferGeometry();
+        starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        starGeometry.setAttribute('seed', new THREE.BufferAttribute(starSeeds, 1));
+        const time = { value: 0 }, pixelRatio = { value: renderer.getPixelRatio() };
+        const stars = new THREE.Points(starGeometry, new THREE.ShaderMaterial({
+            uniforms: { time, pixelRatio },
+            vertexShader: `
+                attribute float seed; uniform float time; uniform float pixelRatio; varying float glow;
+                void main() {
+                    glow = (0.35 + 0.65 * seed) * (0.75 + 0.25 * sin(time * (0.6 + seed * 1.7) + seed * 40.0));
+                    gl_PointSize = (0.6 + seed * 1.3) * pixelRatio;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }`,
+            fragmentShader: `
+                varying float glow;
+                void main() { float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(0.93, 0.92, 0.88) * glow * smoothstep(0.5, 0.0, r), 0.0); }`,
+            ...glow
+        }));
+        group.add(stars);
+
+        // Flight arcs from home to every place lived in or visited, each with a pulse of light travelling along it.
+        const homeVector = geoVector(home.lat, home.lng);
+        const arcMaterials = [];
+        [...lived, ...visited].filter(country => country.code !== 'DEU').forEach((country, index) => {
+            const points = flightArc(homeVector, geoVector(country.lat, country.lng), 64).map(p => new THREE.Vector3(...p));
+            const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 96, 0.0032, 5, false);
+            const color = new THREE.Vector3(...colorChannels(palette[countryCategory(country.code)].marker));
+            const arcMaterial = new THREE.ShaderMaterial({
+                uniforms: { time, color: { value: color }, offset: { value: index * 0.137 % 1 }, speed: { value: 0.16 + (index % 5) * 0.025 } },
+                vertexShader: 'varying float along; void main() { along = uv.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+                fragmentShader: `
+                    uniform float time; uniform vec3 color; uniform float offset; uniform float speed; varying float along;
+                    void main() {
+                        float head = fract(time * speed + offset);
+                        float behind = head - along;
+                        float pulse = behind >= 0.0 ? exp(-behind * 14.0) : 0.0;
+                        float ends = smoothstep(0.0, 0.06, along) * smoothstep(1.0, 0.94, along);
+                        gl_FragColor = vec4(color * (0.22 + 1.1 * pulse) * ends, 0.0);
+                    }`,
+                ...glow
+            });
+            arcMaterials.push(arcMaterial);
+            group.add(new THREE.Mesh(tube, arcMaterial));
+        });
+
+        // Beacons: a pulsing ring around each marker, lying flat on the surface.
+        const beaconMaterial = category => new THREE.ShaderMaterial({
+            uniforms: { time, color: { value: new THREE.Vector3(...colorChannels(category === 'home' ? '#f0efec' : palette[category].marker)) } },
+            vertexShader: `
+                attribute float phase; uniform float time; varying vec2 local; varying float wave;
+                void main() {
+                    local = position.xy;
+                    wave = fract(time * 0.45 + phase);
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position * (0.6 + wave * 1.6), 1.0);
+                }`,
+            fragmentShader: `
+                uniform vec3 color; varying vec2 local; varying float wave;
+                void main() {
+                    float r = length(local) / 0.016;
+                    float ring = smoothstep(0.7, 0.86, r) * (1.0 - smoothstep(0.86, 1.0, r));
+                    gl_FragColor = vec4(color * ring * (1.0 - wave) * 0.85, 0.0);
+                }`,
+            ...glow,
+            side: THREE.DoubleSide
+        });
+        const beaconMaterials = { lived: beaconMaterial('lived'), visited: beaconMaterial('visited'), home: beaconMaterial('home') };
+        const beaconGeometry = new THREE.PlaneGeometry(0.032, 0.032);
+        for (const place of [home, ...lived.filter(country => country.code !== 'DEU'), ...visited]) {
+            const geometryWithPhase = beaconGeometry.clone();
+            const phase = (place.lat * 0.37 + place.lng * 0.11) % 1;
+            geometryWithPhase.setAttribute('phase', new THREE.BufferAttribute(new Float32Array(4).fill(Math.abs(phase)), 1));
+            const beacon = new THREE.Mesh(geometryWithPhase, beaconMaterials[place === home ? 'home' : countryCategory(place.code)]);
+            const normal = new THREE.Vector3(...geoVector(place.lat, place.lng));
+            beacon.position.copy(normal).multiplyScalar(1.004);
+            beacon.lookAt(normal.clone().multiplyScalar(2));
+            group.add(beacon);
+        }
+        const homeMarker = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 8), new THREE.MeshBasicMaterial({ color: '#f0efec' }));
+        homeMarker.position.fromArray(homeVector).multiplyScalar(1.008);
+        group.add(homeMarker);
+
         const markerGeometry = new THREE.SphereGeometry(0.009, 12, 8);
         const markerMaterials = {
             lived: new THREE.MeshBasicMaterial({ color: palette.lived.marker }),
@@ -213,23 +374,28 @@
         }
         const canvas = renderer.domElement;
         canvas.tabIndex = 0;
-        canvas.setAttribute('aria-label', `World globe. ${palette.lived.label}, lived in: ${lived.map(country => country.name).join(', ')}. ${palette.visited.label}, visited: ${visited.map(country => country.name).join(', ')}. Drag or use arrow keys to rotate, scroll or use plus and minus to zoom. Escape to close.`);
+        canvas.setAttribute('aria-label', `World globe. ${palette.lived.label}, lived in: ${lived.map(country => country.name).join(', ')}. ${palette.visited.label}, visited: ${visited.map(country => country.name).join(', ')}. Flight arcs lead from ${home.name} to each place. Drag or use arrow keys to rotate, scroll or use plus and minus to zoom. Escape to close.`);
         container.appendChild(canvas);
         let pitch = 28 * Math.PI / 180;
         let yaw = -25 * Math.PI / 180;
         let distance = 3.5;
         let target = { pitch, yaw, distance };
         let frame;
+        let drawn = false;
         let active = false;
         let lastFrame = 0;
         let pinchDistance = 0;
+        let lastTouch = -Infinity;
         const pointers = new Map();
+        const IDLE_SPIN = 0.05;    // radians per second once left alone for a few seconds
 
         function resize() {
             const width = container.clientWidth;
             const height = container.clientHeight;
             if (!width || !height) return;
             renderer.setSize(width, height, false);
+            pixelRatio.value = renderer.getPixelRatio();
+            drawn = false;
             camera.aspect = width / height;
             camera.updateProjectionMatrix();
         }
@@ -239,11 +405,20 @@
         function render(now) {
             if (!active) return;
             const blend = reducedMotion.matches ? 1 : 1 - Math.exp(-Math.min(now - lastFrame, 100) / 100);
+            const dt = Math.min(now - lastFrame, 100) / 1000;
             lastFrame = now;
+            if (!reducedMotion.matches) {
+                time.value += dt;
+                // A slow turn while nobody is touching the globe.
+                if (!pointers.size && now - lastTouch > 3500) target.yaw += IDLE_SPIN * dt;
+            }
             pitch += (target.pitch - pitch) * blend;
             yaw += (target.yaw - yaw) * blend;
             distance += (target.distance - distance) * blend;
             group.rotation.set(pitch, yaw, 0);
+            // In reduced motion nothing moves by itself, so draw only when something changed.
+            if (reducedMotion.matches && drawn && !pointers.size) { frame = requestAnimationFrame(render); return; }
+            drawn = true;
             // Center the globe in the compact popover.
             camera.position.set(0, 0, distance * Math.max(1, 0.96 / camera.aspect));
             renderer.render(scene, camera);
@@ -254,10 +429,12 @@
             cancelAnimationFrame(frame);
             pointers.clear();
             pinchDistance = 0;
-            if (active) { resize(); lastFrame = performance.now(); frame = requestAnimationFrame(render); }
+            if (active) { drawn = false; resize(); lastFrame = performance.now(); frame = requestAnimationFrame(render); }
         }
-        function zoom(delta) { target.distance = Math.max(2.15, Math.min(5, target.distance + delta)); }
+        function zoom(delta) { target.distance = Math.max(2.15, Math.min(5, target.distance + delta)); drawn = false; lastTouch = performance.now(); }
         function action(name) {
+            drawn = false;
+            lastTouch = performance.now();
             if (name === 'left') target.yaw -= 0.3;
             if (name === 'right') target.yaw += 0.3;
             if (name === 'in') zoom(-0.35);
@@ -272,11 +449,14 @@
             canvas.setPointerCapture(event.pointerId);
             pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
             pinchDistance = 0;
+            lastTouch = performance.now();
         });
         canvas.addEventListener('pointermove', event => {
             const previous = pointers.get(event.pointerId);
             if (!previous) return;
             pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            lastTouch = performance.now();
+            drawn = false;
             if (pointers.size === 1) {
                 target.yaw += (event.clientX - previous.x) * 0.006;
                 target.pitch = Math.max(-1.45, Math.min(1.45, target.pitch + (event.clientY - previous.y) * 0.006));
@@ -287,7 +467,7 @@
                 pinchDistance = separation;
             }
         });
-        function release(event) { pointers.delete(event.pointerId); pinchDistance = 0; }
+        function release(event) { pointers.delete(event.pointerId); pinchDistance = 0; lastTouch = performance.now(); drawn = false; }
         canvas.addEventListener('pointerup', release);
         canvas.addEventListener('pointercancel', release);
         canvas.addEventListener('lostpointercapture', release);
@@ -300,6 +480,8 @@
             if (actions[event.key]) { event.preventDefault(); action(actions[event.key]); }
             if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
                 event.preventDefault();
+                drawn = false;
+                lastTouch = performance.now();
                 target.pitch = Math.max(-1.45, Math.min(1.45, target.pitch + (event.key === 'ArrowUp' ? -0.2 : 0.2)));
             }
         });
@@ -315,7 +497,7 @@
         });
         return {
             setActive,
-            updateSun(position) { sun.fromArray(geoVector(position.lat, position.lng)); }
+            updateSun(position) { sun.fromArray(geoVector(position.lat, position.lng)); drawn = false; }
         };
     }
 

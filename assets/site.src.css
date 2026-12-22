@@ -1,0 +1,216 @@
+/* Source of assets/site.css, the page's prebuilt stylesheet (Tailwind CSS v3 plus the page's own styles).
+   Rebuild after changing classes in index.html or this file:
+     npx tailwindcss@3 -c tailwind.config.js -i assets/site.src.css -o assets/site.css --minify */
+@tailwind base;
+@tailwind components;
+
+/* Editorial palette: warm paper, ink text, hairline rules. Colours are RGB triplets so Tailwind's
+   opacity modifiers (bg-surface/95) work; dark mode follows the visitor's system setting. */
+:root {
+    color-scheme: light dark;
+    --c-ink: 20 20 15; --c-ink-soft: 85 85 78; --c-ink-faint: 139 139 131;
+    --c-rule: 231 231 225; --c-rule-strong: 207 204 194; --c-paper: 235 233 226;
+    --c-surface: 255 255 255; --c-well: 243 242 238; --c-dot: 214 212 204; --c-selection: 232 228 216;
+    /* Hikes link to komoot: a moss green (readable on the page) with komoot's own brighter green for the dots. */
+    --c-trail: 79 125 36; --c-trail-bright: 106 161 39;
+    /* Ski resorts, logged in Slopes: its brand blue for the skier mark and the chosen resort. */
+    --c-slopes: 24 105 187; --c-slopes-bright: 91 159 224;
+    --ink: rgb(var(--c-ink)); --ink-soft: rgb(var(--c-ink-soft)); --ink-faint: rgb(var(--c-ink-faint)); --rule: rgb(var(--c-rule));
+    --trail: rgb(var(--c-trail)); --trail-bright: rgb(var(--c-trail-bright)); --slopes: rgb(var(--c-slopes));
+    /* League of Legends link: a deeper gold on the light page so it stays readable. */
+    --league: #785a28;
+    --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --ease: cubic-bezier(.2, 0, .1, 1);
+    /* Ground glass, and the warm light it scatters where the beam meets it (--lx / --ly from page-light.js). */
+    --glass: rgba(255, 255, 255, .5);
+    --glass-edge: rgba(255, 255, 255, .72);
+    --glass-shadow: 0 0 0 1px rgba(20, 20, 15, .05), 0 1px 3px rgba(20, 20, 15, .04);
+    --glass-glow: 255 250 236; --glass-glow-strength: .9;
+    --grain: .09;
+    --pop-shadow: 0 14px 36px rgba(20, 20, 15, .12);
+    --award-ink: #6f4f0a; --award-bg: #f6eedb; --award-edge: #e9d7ab; --award-mark: #a87b16;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --c-ink: 236 234 226; --c-ink-soft: 180 177 167; --c-ink-faint: 142 139 130;
+        --c-rule: 54 52 47; --c-rule-strong: 84 81 73; --c-paper: 19 18 16;
+        --c-surface: 31 30 27; --c-well: 26 25 22; --c-dot: 80 77 70; --c-selection: 82 72 50;
+        --c-trail: 146 196 92; --c-trail-bright: 124 182 56;
+        --c-slopes: 110 176 240; --c-slopes-bright: 91 159 224;
+        --league: #d4a64a;
+        --glass: rgba(30, 29, 26, .52);
+        --glass-edge: rgba(255, 255, 255, .07);
+        --glass-shadow: 0 0 0 1px rgba(0, 0, 0, .28), 0 1px 3px rgba(0, 0, 0, .3);
+        --glass-glow: 207 224 255; --glass-glow-strength: .14;   /* moonlight */
+        --grain: .05;
+        --pop-shadow: 0 16px 40px rgba(0, 0, 0, .55);
+        --award-ink: #ecc977; --award-bg: rgba(200, 155, 60, .12); --award-edge: rgba(200, 155, 60, .34); --award-mark: #d9a93a;
+    }
+}
+body {
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+}
+/* Ground glass: translucent warm white (or warm charcoal in dark mode) with a fine grain. It blurs the
+   light behind it and brightens where the beam of light meets it. */
+.glass-panel {
+    background-color: var(--glass);
+    background-image:
+        radial-gradient(320px circle at var(--lx, -100vmax) var(--ly, -100vmax), rgb(var(--glass-glow) / var(--glass-glow-strength)), rgb(var(--glass-glow) / calc(var(--glass-glow-strength) * .38)) 42%, rgb(var(--glass-glow) / 0) 72%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    -webkit-backdrop-filter: blur(14px) saturate(1.05);
+    backdrop-filter: blur(14px) saturate(1.05);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--glass-shadow);
+}
+@media (prefers-color-scheme: dark) {
+    .glass-panel {
+        background-image:
+            radial-gradient(320px circle at var(--lx, -100vmax) var(--ly, -100vmax), rgb(var(--glass-glow) / var(--glass-glow-strength)), rgb(var(--glass-glow) / calc(var(--glass-glow-strength) * .38)) 42%, rgb(var(--glass-glow) / 0) 72%),
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .93 0 0 0 0 .88 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    }
+}
+/* Small uppercase sans labels for headings, meta lines and captions. */
+.label, .nav-label, .link-label {
+    font-family: var(--font-ui);
+    font-size: .7rem;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+.link-label { text-decoration: none; transition: color .26s var(--ease); }
+.link-label:hover, .nav-label:hover { color: var(--ink); }
+.award {
+    display: flex; width: fit-content; align-items: center; gap: .45em;
+    margin-top: .5rem; padding: .32em .65em .3em;
+    font-style: normal; font-weight: 600; color: var(--award-ink);
+    background: var(--award-bg); border: 1px solid var(--award-edge); border-radius: 2px;
+}
+.award i { font-size: .8rem; color: var(--award-mark); }
+/* Prose links: ink with a faint underline that firms up on hover. */
+#about a, #service .prose-link, footer a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: .18em;
+    text-decoration-color: rgb(var(--c-ink) / .3);
+    transition: text-decoration-color .26s var(--ease);
+}
+#about a:hover, #service .prose-link:hover, footer a:hover { text-decoration-color: currentColor; }
+.authors a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .18em; transition: text-decoration-color .26s var(--ease); }
+.authors a:hover { text-decoration-color: rgb(var(--c-ink) / .4); }
+.paper-title a { text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: .16em; transition: text-decoration-color .26s var(--ease); }
+.paper-title a:hover { text-decoration-color: rgb(var(--c-ink) / .4); }
+/* Inline popover triggers (outdoor, photography, traveling): dotted ink underline. */
+.trigger, .photography-trigger, .travel-trigger {
+    font: inherit; font-weight: inherit; color: var(--ink);
+    background: none; border: 0; padding: 0; cursor: pointer;
+    text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: .18em;
+    text-decoration-color: rgb(var(--c-ink) / .45);
+    transition: text-decoration-color .26s var(--ease);
+}
+.trigger:hover, .photography-trigger:hover, .travel-trigger:hover,
+.photography-trigger[aria-expanded="true"], .travel-trigger[aria-expanded="true"] {
+    color: var(--ink); border: 0; text-decoration-color: currentColor;
+}
+.trigger:focus-visible, .photography-trigger:focus-visible, .travel-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+/* Profile portrait: square crop, lower part fading into the glass card. */
+.profile-photo img {
+    -webkit-mask-image: linear-gradient(to right, #000 58%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 58%, transparent 100%);
+}
+@media (min-width: 1024px) {
+    .profile-photo img {
+        -webkit-mask-image: linear-gradient(#000 60%, transparent 100%);
+        mask-image: linear-gradient(#000 60%, transparent 100%);
+    }
+}
+.pop-shadow { box-shadow: var(--pop-shadow); }
+.hike-mark { color: var(--trail); }
+.ski-mark { color: var(--slopes); }
+/* Not enough room above "outdoor": open the list below it instead. */
+#hike-popover[data-below] { top: 100%; bottom: auto; margin-top: .75rem; margin-bottom: 0; }
+#hike-popover[data-below] > .pop-arrow { display: none; }
+div:has(> #hike-popover:not(.hidden)) > .trigger,
+.hike-trigger:hover { color: var(--trail); text-decoration-color: currentColor; }
+/* League of Legends: the game's gold (#c89b3c) on its dark navy (#0a1428), with cream text,
+   like the game client. */
+#lol-popover {
+    background: radial-gradient(130% 90% at 50% 0%, #13233d 0%, #0a1428 72%);
+    box-shadow: 0 16px 40px rgba(10, 20, 40, .38), inset 0 0 0 1px rgba(200, 155, 60, .18);
+    color: #f0e6d2;
+}
+#lol-popover .lol-label, .league-mark { color: #c89b3c; }
+.lol-note { color: rgba(240, 230, 210, .78); }
+.lol-champ { color: rgba(240, 230, 210, .62); text-decoration: none; transition: color .26s var(--ease); }
+.lol-name { color: #f0e6d2; transition: color .26s var(--ease); }
+.lol-dot { background: rgba(240, 230, 210, .28); transition: background-color .26s var(--ease); }
+.lol-champ:hover, .lol-champ:focus-visible { color: #c8aa6e; }
+.lol-champ:hover .lol-name, .lol-champ:focus-visible .lol-name { color: #c89b3c; }
+.lol-champ:hover .lol-dot, .lol-champ:focus-visible .lol-dot { background: #c89b3c; }
+.lol-champ:focus-visible { outline: 2px solid #c89b3c; outline-offset: 3px; border-radius: 2px; }
+/* Each champion gets a 3D token (league-tokens.js): a gold hexagon showing the champion's skill
+   icon (Viego passive, Irelia Q, Camille R, Zed W), drawn on one canvas over the token column.
+   The dots stay when WebGL is unavailable. */
+.lol-list { position: relative; }
+.lol-slot { display: flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.375em; flex-shrink: 0; }
+.lol-tokens { position: absolute; left: 0; top: 0; pointer-events: none; }
+.lol-list.has-tokens .lol-dot { opacity: 0; }
+#lol-popover[data-below] { top: 100%; bottom: auto; margin-top: .75rem; margin-bottom: 0; }
+#lol-popover[data-below] > .pop-arrow { display: none; }
+div:has(> #lol-popover:not(.hidden)) > .trigger,
+.lol-trigger:hover { color: var(--league); text-decoration-color: currentColor; }
+
+/* Hide the gallery's scrollbar (Chrome, Safari, Opera; IE, Edge and Firefox). */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+.paper-card { transition: border-color .26s var(--ease); }
+.paper-card:hover { border-color: rgb(var(--c-rule-strong)); }
+
+/* Paper clips play only while on screen (see index.html); the poster frame shows until then. */
+.paper-clip { background: rgb(var(--c-well)); }
+
+/* Timeline Dot Animation */
+.timeline-dot::before {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background-color: inherit;
+    border-radius: 50%;
+    animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+@keyframes pulse-ring {
+    0% { transform: scale(0.8); opacity: 0.8; }
+    100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* Fade In Animation */
+.fade-in-up {
+    animation: fadeInUp 0.8s ease-out forwards;
+    opacity: 0;
+    transform: translateY(20px);
+}
+@keyframes fadeInUp {
+    to { opacity: 1; transform: translateY(0); }
+}
+.delay-100 { animation-delay: 0.1s; }
+.delay-200 { animation-delay: 0.2s; }
+.delay-300 { animation-delay: 0.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .fade-in-up,
+    .timeline-dot::before {
+        animation: none;
+    }
+    .fade-in-up {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@tailwind utilities;

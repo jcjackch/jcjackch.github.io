@@ -15,6 +15,8 @@
     const nodes = Object.fromEntries(ids.map(id => [id, document.getElementById('optics-' + id)]));
     if (Object.values(nodes).some(node => !node)) return;
 
+    // Shared with the 3D drawing (optics-3d.js): it renders each pose this script computes.
+    const optics = window.PhotographyOptics = { pose: null };
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const mouseAvailable = window.matchMedia('(hover: hover) and (pointer: fine)');
     const canAnimate = () => !reducedMotion.matches && !document.hidden && !panel.hidden;
@@ -31,17 +33,30 @@
     const lensHeight = 128, lensWidth = 9, subjectScale = 1.8, imageScale = .88;
     const minFocusX = 960, maxFocusX = 1241.6;
     const minOpening = lensHeight * .11, maxOpening = lensHeight * .48;
+    // Focal length: a zoom from 24 to 200 mm on a logarithmic slider that snaps to the usual
+    // prime lengths. The drawing is calibrated at 50 mm. A longer lens shows a larger image of
+    // the flower on the film (cropped by the gate), moves the zoom groups, and needs a wider
+    // opening for the same f-number, so the same defocus blurs more.
+    const calibrationMm = 50, focalMin = 24, focalMax = 200;
+    const focalStops = [24, 35, 50, 85, 135, 200];
+    const focalInput = document.getElementById('dof-focal');
+    const focalTicks = document.getElementById('dof-focal-ticks');
+    const focalAt = position => focalMin * (focalMax / focalMin) ** (position / 100);
+    const focalPosition = mm => 100 * Math.log(mm / focalMin) / Math.log(focalMax / focalMin);
+    const snapFocal = mm => focalStops.find(stop => Math.abs(Math.log(mm / stop)) < .03) ?? Math.round(mm);
+    let focalMm = calibrationMm;
     let current, target, pointer = null, gesture = null, frame = 0, lastTime = 0;
 
     function defaultFocus() {
-        return { x: filmX, opening: lensHeight * .25 };
+        return { x: filmX, opening: lensHeight * .25, focal: focalMm };
     }
 
     function mapPointer() {
         // Horizontal travel changes focus depth; vertical travel opens/closes the stop.
         return {
             x: minFocusX + (maxFocusX - minFocusX) * pointer.x,
-            opening: minOpening + (maxOpening - minOpening) * pointer.y
+            opening: minOpening + (maxOpening - minOpening) * pointer.y,
+            focal: focalMm
         };
     }
 
@@ -60,7 +75,6 @@
             width: filmWidth, height: filmHeight });
         set(nodes['film-border'], inner);
         set(nodes['film-gate-rect'], inner);
-        set(nodes['film-image'], { transform: 'scale(' + n(-imageScale) + ')' });
         nodes.film.querySelectorAll('.optics-sprocket').forEach((hole, i) => {
             const side = i < 7 ? -1 : 1;
             set(hole, { x: side * (filmWidth / 2 - rail / 2) - rail * .22,
@@ -78,17 +92,23 @@
         const focusX = current.x;
         const distance = focusX - rearX;
         const filmDistance = filmX - rearX;
-        const imageTip = 73 * imageScale;
+        const zoom = Math.log(current.focal / calibrationMm);
+        const magnification = imageScale * Math.exp(zoom * .28);
+        const imageTip = 73 * magnification;
         const focusY = axisY + imageTip * distance / filmDistance;
         const travel = clamp((focusX - filmX) / sceneWidth * 90, -14, 14);
-        const xs = lensXs.map((x, i) => x + (i === 2 || i === 3 ? travel : 0));
+        // The focus group (elements 3-4) follows focus; the zoom groups (2 and 5) follow focal length.
+        const zoomTravel = 16 * zoom / Math.log(focalMax / calibrationMm);
+        const xs = lensXs.map((x, i) => x + (i === 2 || i === 3 ? travel : 0) +
+            (i === 1 ? zoomTravel : i === 4 ? -zoomTravel : 0));
         const heights = [1, .82, .9, .84, 1.04, .92];
         xs.forEach((x, i) => set(nodes['lens-' + (i + 1)], {
             transform: 'translate(' + point(x, axisY) + ') scale(' +
                 point(lensWidth / 30, lensHeight * heights[i] / 100) + ')'
         }));
 
-        const opening = current.opening;
+        // Same f-number, longer lens: a wider opening (compressed, and limited by the glass).
+        const opening = Math.min(current.opening * Math.exp(zoom * .5), lensHeight * .76);
         const edge = lensHeight * .9;
         const halfThickness = lensWidth * .28;
         // Edge-on stop: two vertical plates, parallel to the lenses and film.
@@ -98,6 +118,7 @@
             ' H' + n(halfThickness) + ' V' + n(edge) + ' H' + n(-halfThickness) + ' Z' });
 
         const exitAperture = opening * .85;
+        const routes = {};
         for (const [name, sign] of [['upper', -1], ['lower', 1], ['center', 0]]) {
             const exitY = axisY + sign * exitAperture;
             const filmY = focusY + (focusY - exitY) * (filmX - focusX) / distance;
@@ -111,6 +132,7 @@
                 [xs[5], exitY]];
             if (focusX <= filmX) points.push([focusX, focusY]);
             points.push([filmX, filmY]);
+            routes[name] = points;
             const route = points.map((p, i) => (i ? 'L' : 'M') + point(...p)).join(' ');
             set(nodes['ray-' + name], { d: route });
             // Photons share the exact ray geometry, including a moving focus and stop.
@@ -124,8 +146,12 @@
         const confusion = exitAperture * Math.abs(filmX - focusX) / distance;
         set(nodes['film-blur'], { cx: 0, cy: imageTip, r: Math.max(1.6, confusion),
             opacity: confusion > 2 ? 1 : 0 });
-        set(nodes['image-blur'], { stdDeviation: Math.min(9, confusion * .24) / imageScale });
-        updateDepthOfField();
+        set(nodes['film-image'], { transform: 'scale(' + n(-magnification) + ')' });
+        set(nodes['image-blur'], { stdDeviation: Math.min(9, confusion * .24) / magnification });
+        const camera = updateDepthOfField(opening);
+        optics.pose = { focusX, focusY, opening, exitAperture, confusion, magnification, imageTip, xs, heights,
+            routes, objectX, stopX, filmX, rearX, axisY, lensHeight, subjectScale, ...camera };
+        if (window.PhotographyOptics3D) window.PhotographyOptics3D.draw(optics.pose);
     }
 
     function stop() {
@@ -142,7 +168,9 @@
         const easing = 1 - Math.exp(-dt / 80);
         current.x += (target.x - current.x) * easing;
         current.opening += (target.opening - current.opening) * easing;
-        if (Math.hypot(target.x - current.x, target.opening - current.opening) < .2) {
+        current.focal += (target.focal - current.focal) * easing;
+        if (Math.hypot(target.x - current.x, target.opening - current.opening) < .2 &&
+            Math.abs(target.focal - current.focal) < .05) {
             current = { ...target };
             lastTime = 0;
         } else {
@@ -221,6 +249,7 @@
     reducedMotion.addEventListener('change', reset);
     mouseAvailable.addEventListener('change', reset);
 
+    const dofFocal = document.getElementById('dof-focal-value');
     const dofAperture = document.getElementById('dof-aperture');
     const dofDistance = document.getElementById('dof-distance');
     const dofTotal = document.getElementById('dof-total');
@@ -231,23 +260,26 @@
         const unit = factor === 1000 ? ' mm' : factor === 100 ? ' cm' : ' m';
         return Number((value * factor).toPrecision(4)) + unit;
     };
-    function updateDepthOfField() {
-        if (!window.PhotographyDOF || !dofAperture || !dofDistance || !dofTotal || !dofLimits) return;
+    function updateDepthOfField(opening) {
+        if (!window.PhotographyDOF || !dofAperture || !dofDistance || !dofTotal || !dofLimits) return {};
         // Equivalent thin-lens readout, calibrated to 50 mm, f/2.8 at 2 m in the
         // initial pose. The drawing is illustrative, not a scaled lens prescription.
-        // N varies inversely with the stop opening; s = f + f²/(v − f), with
-        // (v − f) proportional to the drawn image-space focus distance.
+        // N varies inversely with the drawn stop opening (relative to √f, as drawn);
+        // s = f + f²/(v − f), with (v − f) proportional to the drawn image-space focus
+        // distance at the 50 mm calibration, so focal length changes leave s unchanged.
         // Use the eased current pose, so numbers and rays change in the same frame.
-        const focalMm = 50, cocMm = .03;
-        const fNumber = 2.8 * defaultFocus().opening / current.opening;
-        const focusM = focalMm / 1000 + (2 - focalMm / 1000) *
+        const focal = current.focal, cocMm = .03;
+        const fNumber = 2.8 * lensHeight * .25 * Math.sqrt(focal / calibrationMm) / opening;
+        const focusM = calibrationMm / 1000 + (2 - calibrationMm / 1000) *
             (filmX - rearX) / (current.x - rearX);
-        const estimate = window.PhotographyDOF.calculate({ focalMm, fNumber, focusM, cocMm });
+        const estimate = window.PhotographyDOF.calculate({ focalMm: focal, fNumber, focusM, cocMm });
+        if (dofFocal) dofFocal.textContent = String(Math.round(focal));
         dofAperture.textContent = fNumber.toFixed(2);
         dofDistance.textContent = focusM.toFixed(2);
         dofTotal.textContent = formatDistance(estimate.dofM);
         dofLimits.textContent = '[' + estimate.nearM.toFixed(3) + ', ' +
             (estimate.farM === Infinity ? '∞' : estimate.farM.toFixed(3)) + '] m';
+        return { focalMm: focal, fNumber, focusM, cocMm };
     }
 
     function positionPopover() {
@@ -301,6 +333,31 @@
         updateTarget();
     });
     window.addEventListener('scroll', positionPopover, { passive: true, capture: true });
+
+    function showFocalSetting() {
+        if (!focalInput) return;
+        set(focalInput, { 'aria-valuetext': focalMm + ' mm' });
+        focalInput.style?.setProperty?.('--fill', n(focalPosition(focalMm)) + '%');
+        if (focalTicks) for (const tick of focalTicks.children) {
+            tick.classList?.toggle?.('is-current', Number(tick.dataset?.focal) === focalMm);
+        }
+    }
+    if (focalInput) {
+        focalInput.value = String(Math.round(focalPosition(focalMm)));
+        focalInput.addEventListener('input', () => {
+            focalMm = snapFocal(focalAt(clamp(Number(focalInput.value) || 0, 0, 100)));
+            showFocalSetting();
+            target = { ...target, focal: focalMm };
+            if (!canAnimate()) {
+                stop();
+                current = { ...current, focal: focalMm };
+                render();
+            } else if (!frame) {
+                frame = requestAnimationFrame(tick);
+            }
+        });
+        showFocalSetting();
+    }
     set(svg, { 'data-photons-paused': document.hidden || panel.hidden ? 'true' : 'false' });
     layout();
 })();

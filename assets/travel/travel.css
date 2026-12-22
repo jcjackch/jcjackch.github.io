@@ -16,13 +16,13 @@
 .travel-popover {
     position: fixed;
     z-index: 40;
-    width: min(200px, calc(100vw - 24px));
-    height: min(190px, calc(100dvh - 24px));
+    width: min(260px, calc(100vw - 24px));
+    height: min(244px, calc(100dvh - 24px));
     padding: 0;
     overflow: hidden;
     border: 1px solid #2b2a29;
     border-radius: 3px;
-    background: radial-gradient(ellipse at center, #22211d, #0b0b0b 72%);
+    background: radial-gradient(ellipse at center, #1c1f24, #08090b 72%);
     box-shadow: 0 14px 36px rgba(20, 20, 15, .22);
 }
 .travel-popover[hidden], .travel-loading[hidden] { display: none; }
@@ -44,7 +44,7 @@
 .travel-loading button { pointer-events: auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #57544c; background: #151517; color: #f0efec; font-size: 24px; cursor: pointer; }
 @keyframes travel-spin { to { transform: rotate(360deg); } }
 @media (max-width: 639px) {
-    .travel-popover { width: min(180px, calc(100vw - 24px)); height: min(170px, calc(100dvh - 24px)); }
+    .travel-popover { width: min(220px, calc(100vw - 24px)); height: min(206px, calc(100dvh - 24px)); }
 }
 @media (prefers-reduced-motion: reduce) {
     .travel-loading::before { animation: none; }

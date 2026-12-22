@@ -1,4 +1,11 @@
-/* The lamp-lit paper sits behind all content, seen through the glass panels (styled in index.html). */
+/* The lit paper sits behind all content, seen through the glass panels (styled in assets/site.src.css).
+   Until three.js has drawn its first frame, and wherever WebGL is unavailable, a CSS glow stands in. */
+body {
+    background-image: radial-gradient(1100px 760px at 72% 20%, rgb(var(--lamp-fallback) / .55), rgb(var(--lamp-fallback) / 0) 70%);
+    background-attachment: fixed;
+}
+:root { --lamp-fallback: 255 246 229; }
+@media (prefers-color-scheme: dark) { :root { --lamp-fallback: 207 224 255; } body { background-image: radial-gradient(1100px 760px at 72% 20%, rgb(var(--lamp-fallback) / .07), rgb(var(--lamp-fallback) / 0) 70%); } }
 #glass-light {
     position: fixed;
     inset: 0;
@@ -6,8 +13,13 @@
     height: 100%;
     z-index: 0;
     pointer-events: none;
+    opacity: 0;
+    transition: opacity .9s ease;
 }
+#glass-light.is-ready { opacity: 1; }
 #glass-light[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { #glass-light { transition: none; } }
 @media print {
     #glass-light { display: none; }
+    body { background-image: none; }
 }

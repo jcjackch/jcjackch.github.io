@@ -1,4 +1,17 @@
-/* A compact Gallery popover; there is no page or Biography background. */
+/* A compact Gallery popover; there is no page or Biography background.
+   Colours are variables so the popover follows the page into dark mode. */
+.photography-popover {
+    --pop-bg: #fff; --pop-edge: #e7e7e1; --pop-ink: #14140f; --pop-soft: #55554e; --pop-faint: #8b8b83;
+    --pop-well: #f7f6f2; --pop-well-edge: #ece9e1; --pop-hover: #f3f2ee; --pop-track: #e2dfd6; --pop-tick: #a3a39b;
+    --pop-shadow: 0 14px 36px rgba(20, 20, 15, .14);
+}
+@media (prefers-color-scheme: dark) {
+    .photography-popover {
+        --pop-bg: #1f1e1b; --pop-edge: #34322d; --pop-ink: #eceae2; --pop-soft: #b4b1a7; --pop-faint: #8e8b82;
+        --pop-well: #262521; --pop-well-edge: #36342f; --pop-hover: #2a2925; --pop-track: #46443e; --pop-tick: #7f7c73;
+        --pop-shadow: 0 16px 40px rgba(0, 0, 0, .55);
+    }
+}
 .photography-trigger {
     font: inherit;
     color: #14140f;
@@ -19,18 +32,18 @@
 .photography-popover {
     position: fixed;
     z-index: 40;
-    width: min(320px, calc(100vw - 24px));
+    width: min(440px, calc(100vw - 24px));
     max-height: calc(100dvh - 24px);
     overflow-x: hidden;
     overflow-y: auto;
     isolation: isolate;
-    border: 1px solid #e7e7e1;
+    border: 1px solid var(--pop-edge);
     border-radius: 3px;
-    background: #fff;
-    box-shadow: 0 14px 36px rgba(20, 20, 15, .14);
+    background: var(--pop-bg);
+    box-shadow: var(--pop-shadow);
 }
 .photography-popover[hidden] { display: none; }
-.photography-popover:focus-visible { outline: 2px solid #14140f; outline-offset: 3px; }
+.photography-popover:focus-visible { outline: 2px solid var(--pop-ink); outline-offset: 3px; }
 .photography-close {
     position: absolute;
     z-index: 1;
@@ -41,16 +54,16 @@
     border: 0;
     border-radius: 2px;
     background: transparent;
-    color: #8b8b83;
+    color: var(--pop-faint);
     font-size: 22px;
     line-height: 1;
     cursor: pointer;
 }
-.photography-close:hover { color: #14140f; background: #f3f2ee; }
+.photography-close:hover { color: var(--pop-ink); background: var(--pop-hover); }
 
 #ambient-light {
     position: relative;
-    aspect-ratio: 1280 / 416;
+    aspect-ratio: 1280 / 500;
     margin: 16px 0 4px;
     z-index: 0;
     border-radius: inherit;
@@ -60,19 +73,63 @@
     contain: strict;
 }
 
-.photography-dof { padding: 0 14px 12px; color: #55554e; }
+.photography-dof { padding: 0 14px 12px; color: var(--pop-soft); }
+/* The 3D bench (optics-3d.js) replaces the SVG sketch once it has drawn; the SVG stays as the fallback. */
+.optics-3d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+#ambient-light.is-3d > svg { visibility: hidden; }
+#ambient-light:not(.is-3d) > .optics-3d { visibility: hidden; }
+/* Viewfinder beside the focal-length slider, shown only when the 3D drawing is available. */
+.dof-top { display: block; }
+.dof-viewfinder { display: none; position: relative; margin: 0; }
+.has-viewfinder .dof-top { display: grid; grid-template-columns: 42% 1fr; gap: 14px; align-items: center; margin: 2px 0 10px; }
+.has-viewfinder .dof-viewfinder { display: block; }
+.has-viewfinder .dof-zoom { display: block; margin: 0; }
+.has-viewfinder .dof-zoom-label { display: block; padding: 0 0 6px; }
+.dof-viewfinder canvas { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 2px; background: var(--pop-well); box-shadow: 0 0 0 1px var(--pop-well-edge); }
+.dof-viewfinder::after {   /* camera frame lines */
+    content: ''; position: absolute; inset: 7px; pointer-events: none;
+    background:
+        linear-gradient(#fff, #fff) left top / 9px 1px no-repeat, linear-gradient(#fff, #fff) left top / 1px 9px no-repeat,
+        linear-gradient(#fff, #fff) right top / 9px 1px no-repeat, linear-gradient(#fff, #fff) right top / 1px 9px no-repeat,
+        linear-gradient(#fff, #fff) left bottom / 9px 1px no-repeat, linear-gradient(#fff, #fff) left bottom / 1px 9px no-repeat,
+        linear-gradient(#fff, #fff) right bottom / 9px 1px no-repeat, linear-gradient(#fff, #fff) right bottom / 1px 9px no-repeat;
+    opacity: .8;
+}
+.dof-viewfinder-label {
+    position: absolute; left: 20px; bottom: 7px; margin: 0; line-height: 1;
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 7.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(255, 255, 255, .92); text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+/* Focal length: one thin slider under the sketch, with the usual prime lengths marked. */
+.dof-zoom { display: flex; align-items: flex-start; gap: 12px; margin: 2px 0 10px; }
+.dof-zoom-label { flex: none; padding-top: 5px; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 9px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--pop-faint); }
+.dof-zoom-control { --thumb: 14px; flex: 1; min-width: 0; }
+.dof-zoom-range { --fill: 34.62%; display: block; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; touch-action: pan-y; }
+.dof-zoom-range::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: linear-gradient(to right, #7d9468 var(--fill), var(--pop-track) var(--fill)); }
+.dof-zoom-range::-moz-range-track { height: 2px; border-radius: 1px; background: linear-gradient(to right, #7d9468 var(--fill), var(--pop-track) var(--fill)); }
+.dof-zoom-range::-webkit-slider-thumb { width: var(--thumb); height: var(--thumb); margin-top: calc(1px - var(--thumb) / 2); border: 1.5px solid var(--pop-ink); border-radius: 50%; background: var(--pop-bg); box-shadow: 0 1px 3px rgba(20, 20, 15, .18); -webkit-appearance: none; appearance: none; transition: transform .15s ease; }
+.dof-zoom-range::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 1.5px solid var(--pop-ink); border-radius: 50%; background: var(--pop-bg); box-shadow: 0 1px 3px rgba(20, 20, 15, .18); }
+.dof-zoom-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.dof-zoom-range:focus { outline: none; }
+.dof-zoom-range:focus-visible::-webkit-slider-thumb { outline: 1.5px solid var(--pop-ink); outline-offset: 2px; }
+.dof-zoom-range:focus-visible::-moz-range-thumb { outline: 1.5px solid var(--pop-ink); outline-offset: 2px; }
+.dof-zoom-ticks { position: relative; height: 12px; font-size: 9px; line-height: 12px; color: var(--pop-tick); font-variant-numeric: tabular-nums; }
+.dof-zoom-ticks > span { position: absolute; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at)); transform: translateX(-50%); transition: color .2s ease; }
+.dof-zoom-ticks > span.is-current { color: var(--pop-ink); }
+@media (pointer: coarse) { .dof-zoom-control { --thumb: 18px; } .dof-zoom-range { height: 28px; } }
 .photography-dof math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; font-size: 16px; }
-.dof-equation { display: flex; justify-content: center; align-items: center; gap: 24px; padding: 0 0 8px; color: #14140f; }
+.dof-equation { display: flex; justify-content: center; align-items: center; gap: 24px; padding: 0 0 8px; color: var(--pop-ink); }
 .dof-equation > math { flex: none; }
 .dof-settings { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 10px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .dof-settings > span { white-space: nowrap; }
 .dof-settings i { font-family: "Cambria Math", math; font-size: 12px; }
-.dof-result { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; margin: 8px 0; padding: 6px 8px; border: 1px solid #ece9e1; border-radius: 2px; background: #f7f6f2; font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.dof-result > span { white-space: nowrap; color: #14140f; }
+.dof-result { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; margin: 8px 0; padding: 6px 8px; border: 1px solid var(--pop-well-edge); border-radius: 2px; background: var(--pop-well); font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.dof-result > span { white-space: nowrap; color: var(--pop-ink); }
 #dof-limits { white-space: nowrap; font-size: 10px; }
-.dof-credit { margin: 0; font-size: 9.5px; font-style: italic; line-height: 1.5; color: #8b8b83; }
-.dof-credit a { color: #55554e; text-decoration: underline dotted; text-underline-offset: 2px; }
-.dof-credit a:focus-visible { outline: 2px solid #14140f; outline-offset: 2px; }
+.dof-credit { margin: 0; font-size: 9.5px; font-style: italic; line-height: 1.5; color: var(--pop-faint); }
+.dof-credit a { color: var(--pop-soft); text-decoration: underline dotted; text-underline-offset: 2px; }
+.dof-credit a:focus-visible { outline: 2px solid var(--pop-ink); outline-offset: 2px; }
 
 .ambient-optics { display: block; width: 100%; height: 100%; pointer-events: none; }
 .ambient-optics path, .ambient-optics circle, .ambient-optics ellipse, .ambient-optics rect {
